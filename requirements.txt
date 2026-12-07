@@ -1,0 +1,12 @@
+torch>=2.1
+torchvision>=0.16
+numpy
+pandas
+pillow
+scikit-learn
+# only for running the released EPVT code
+wandb
+wilds
+imbalanced-learn
+opencv-python-headless
+timm
