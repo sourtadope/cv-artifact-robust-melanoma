@@ -13,9 +13,9 @@ This is a research model, not a diagnostic tool. No clinical claims are made.
 | Stage | What | Status |
 |---|---|---|
 | 0 | Proposal | submitted |
-| 1 | Data, code, access, GPU pilot | in progress — see [docs/stage1_log.md](docs/stage1_log.md) |
-| 2 | ERM and EPVT baselines | not started |
-| 3 | Artifact synthesiser + consistency training | not started |
+| 1 | Data, code, access, GPU pilot | mostly done — data ready, label and leakage checked ([log](docs/stage1_log.md)); dataset access requests open |
+| 2 | ERM and EPVT baselines | started — ERM ResNet-50 on bias 0 / 1 (1 seed); EPVT needs a smaller batch on T4 |
+| 3 | Artifact synthesiser + consistency training | implemented and first run done — see [progress 9 Dec](docs/progress_2026-12-09.md) |
 | 4 | Experiments and analysis | not started |
 | 5 | Report, code, demo | not started |
 
@@ -25,8 +25,11 @@ This is a research model, not a diagnostic tool. No clinical claims are made.
 src/prepare_isic2019.py   download ISIC 2019 and store it with the shorter side = 256 px
 src/check_splits.py       label meaning, lesion leakage, artifact–label bias, coverage of the trap sets
 src/data.py               datasets and transforms (same augmentation / evaluation resize as EPVT)
-src/train_erm.py          ERM baseline (ResNet-50, ViT-B/16), logs to CSV, ROC-AUC on trap and external test sets
+src/train_erm.py          training: ERM or consistency (CE(x) + CE(x') + λ·JS), ResNet-50 / ViT-B/16, CSV logs, ROC-AUC on trap and external test sets
 src/epvt_setup.py         makes the released EPVT code runnable (paths only) and builds its artifact domains
+src/artifacts.py          procedural artifact synthesiser: hair, ruler, ink, dark corner, gel bubble, colour patch (+ occlusion ablation)
+src/make_gallery.py       visual check of the synthesiser on real ISIC images
+src/make_grouped_splits.py lesion-grouped trap splits (removes the lesion leakage found in Stage 1)
 scripts/fetch_external.sh clones the external repositories at pinned commits
 notebooks/                Kaggle notebooks (1a: data on CPU, 1b: GPU pilot)
 results/                  CSV/JSON results that the report uses
