@@ -18,7 +18,9 @@ from concurrent.futures import ProcessPoolExecutor
 import pandas as pd
 from PIL import Image
 
-BASE = "https://isic-challenge-data.s3.amazonaws.com/2019/"
+# Official links from https://challenge.isic-archive.com/data/ (checked 8 Dec 2026; the older
+# isic-challenge-data bucket no longer serves these files)
+BASE = "https://isic-archive.s3.amazonaws.com/challenges/2019/"
 FILES = {
     "zip": "ISIC_2019_Training_Input.zip",
     "gt": "ISIC_2019_Training_GroundTruth.csv",
@@ -33,8 +35,16 @@ def download(name, dest_dir):
         return path
     print("downloading", name, "...", flush=True)
     t = time.time()
-    subprocess.run(["wget", "-q", "-c", "-O", path, BASE + name], check=True)
-    print(f"  done in {time.time() - t:.0f} s, {os.path.getsize(path) / 1e9:.2f} GB")
+    subprocess.run(["wget", "-q", "-O", path, BASE + name], check=True)
+    size = os.path.getsize(path)
+    print(f"  done in {time.time() - t:.0f} s, {size / 1e9:.2f} GB")
+    with open(path, "rb") as f:
+        head = f.read(64)
+    ok = zipfile.is_zipfile(path) if name.endswith(".zip") else head.startswith(b"image")
+    if not ok:
+        os.remove(path)
+        raise SystemExit(f"Download of {name} failed (got {size} bytes starting with {head[:40]!r}). "
+                         f"Check the link on https://challenge.isic-archive.com/data/")
     return path
 
 
