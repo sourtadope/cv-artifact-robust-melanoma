@@ -9,12 +9,12 @@ Started 24 Nov 2026 (planned end in the proposal: 9 Nov; behind schedule — new
   Every split uses the same 20,599 ISIC 2019 images: ≈ 12.4k train / 2.1k validation / 6.2k test.
   20,599 = 25,331 ISIC 2019 images minus the carcinoma classes (file name `isic_inferred_wocarcinoma.csv`).
 - Label: `label = 1` for 3,741 images (18.2 % in every split). The csv column `label_string` says "malignant" for every row, so it is not usable.
-  **Open:** which ISIC 2019 classes `label = 1` contains — checked against the official ground truth in notebook 1a (`results/stage1/label_vs_ground_truth.csv`).
+  **Resolved:** `label = 1` = melanoma (see "Results on the real data").
 - Artifact labels for ISIC 2019 are **inferred** probabilities from a model (dark corner, hair, gel border, gel bubble, ruler, ink, patches),
   binarised at 0.6 in the authors' code. Manual labels exist only for 2,594 ISIC 2018 images and 872 Atlas images (`debiasing-skin`).
   → In the report, results "per artifact type" depend on these inferred labels; I will state this.
 - No image appears in two parts of any split (checked for all 60 split triples).
-  **Open:** lesion-level leakage (one `lesion_id` in train and test) — needs `ISIC_2019_Training_Metadata.csv`, checked in notebook 1a.
+  **Resolved:** lesion-level leakage exists (42–49 % of test images), see "Results on the real data".
 - Bias, measured as the correlation between artifact and label (`results/stage1/bias_per_split.csv`, mean of 10 splits):
 
   | bias | ruler train → test | dark corner train → test | hair train → test |
