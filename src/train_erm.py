@@ -21,7 +21,8 @@ import torchvision
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from torch.utils.data import DataLoader
 
-from data import EVAL_TF, OOD_SETS, TRAIN_TF, ISICDataset, OODDataset, index_images, trap_csv
+from artifacts import TYPES
+from data import EVAL_TF, OOD_SETS, TRAIN_TF, ISICDataset, OODDataset, PairDataset, index_images, trap_csv
 
 
 def set_seed(s):
@@ -54,6 +55,14 @@ def predict(model, loader, device, amp):
     return torch.cat(ys).numpy(), torch.cat(ps).numpy()
 
 
+def js_div(l1, l2):
+    """Jensen-Shannon divergence between the softmax predictions of two logit tensors (batch mean)."""
+    p, q = l1.softmax(1), l2.softmax(1)
+    m = (0.5 * (p + q)).clamp_min(1e-8).log()
+    kl = nn.functional.kl_div
+    return 0.5 * (kl(m, p, reduction="batchmean") + kl(m, q, reduction="batchmean"))
+
+
 def scores(y, p):
     auc = roc_auc_score(y, p) if len(set(y)) == 2 else float("nan")
     return dict(auc=auc, bacc=balanced_accuracy_score(y, p > 0.5), n=len(y), pos=int(y.sum()))
@@ -80,6 +89,11 @@ def main():
     ap.add_argument("--ood_root", default="", help="folder with the external test images (optional)")
     ap.add_argument("--ood_csv_root", default="", help="artifact-generalization-skin/datasets")
     ap.add_argument("--out", default="results/run")
+    ap.add_argument("--method", default="erm", choices=["erm", "consistency"],
+                    help="consistency: L = CE(x) + CE(x') + lam * JS(p(x) || p(x')), x' = x with synthetic artifacts")
+    ap.add_argument("--lam", type=float, default=1.0, help="weight of the JS consistency term (0 = augmentation only)")
+    ap.add_argument("--types", default=",".join(TYPES),
+                    help="artifact types to synthesise (comma list); 'occlusion' = generic ablation")
     a = ap.parse_args()
 
     lr = a.lr or (1e-4 if a.backbone == "resnet50" else 2e-5)
@@ -87,16 +101,27 @@ def main():
     set_seed(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     amp = (not a.no_amp) and device.type == "cuda"
-    tag = f"erm_{a.backbone}_bias{a.bias:g}_split{a.split}_seed{a.seed}"
+    types = [t for t in a.types.split(",") if t]
+    if a.method == "erm":
+        mname = "erm"
+    elif types == ["occlusion"]:
+        mname = f"occl_lam{a.lam:g}"
+    else:
+        held = [t for t in TYPES if t not in types]
+        mname = f"cons_lam{a.lam:g}" + (f"_without_{'+'.join(held)}" if held else "")
+    tag = f"{mname}_{a.backbone}_bias{a.bias:g}_split{a.split}_seed{a.seed}"
     out = os.path.join(a.out, tag)
     os.makedirs(out, exist_ok=True)
     img_dir = os.path.join(a.data, "images")
 
-    tr = ISICDataset(trap_csv(a.splits, "train", a.bias, a.split), img_dir, TRAIN_TF)
+    if a.method == "erm":
+        tr = ISICDataset(trap_csv(a.splits, "train", a.bias, a.split), img_dir, TRAIN_TF)
+    else:
+        tr = PairDataset(trap_csv(a.splits, "train", a.bias, a.split), img_dir, TRAIN_TF, types, seed=a.seed)
     va = ISICDataset(trap_csv(a.splits, "val", a.bias, a.split), img_dir, EVAL_TF)
     g = torch.Generator().manual_seed(a.seed)
     tl = DataLoader(tr, a.batch, shuffle=True, num_workers=a.workers, pin_memory=True, drop_last=True,
-                    generator=g, persistent_workers=a.workers > 0)
+                    generator=g, persistent_workers=a.workers > 0 and a.method == "erm")
     vl = DataLoader(va, 2 * a.batch, num_workers=a.workers, pin_memory=True)
 
     model, head = build_model(a.backbone, not a.no_pretrained)
@@ -123,12 +148,24 @@ def main():
     for ep in range(1, a.epochs + 1):
         model.train()
         t0, losses, seen = time.time(), [], 0
-        for i, (x, y) in enumerate(tl):
+        if hasattr(tr, "epoch"):
+            tr.epoch = ep  # new artifacts every epoch (workers are re-created each epoch)
+        for i, batch in enumerate(tl):
             if a.max_steps and i >= a.max_steps:
                 break
-            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            with torch.autocast(device_type=device.type, enabled=amp):
-                loss = crit(model(x), y)
+            if a.method == "erm":
+                x, y = batch
+                x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+                with torch.autocast(device_type=device.type, enabled=amp):
+                    loss = crit(model(x), y)
+            else:
+                x, x2, y = (t.to(device, non_blocking=True) for t in batch)
+                with torch.autocast(device_type=device.type, enabled=amp):
+                    logits = model(torch.cat([x, x2]))
+                    l1, l2 = logits[: len(y)].float(), logits[len(y):].float()
+                    loss = crit(l1, y) + crit(l2, y)
+                    if a.lam > 0:
+                        loss = loss + a.lam * js_div(l1, l2)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(opt), scaler.update(), sched.step()
@@ -155,7 +192,8 @@ def main():
 
     model.load_state_dict(best_state)
     torch.save(best_state, os.path.join(out, "best.pt"))
-    res = dict(tag=tag, method="ERM", backbone=a.backbone, bias=a.bias, split=a.split, seed=a.seed,
+    res = dict(tag=tag, method=mname, lam=a.lam if a.method != "erm" else None,
+               types=",".join(types) if a.method != "erm" else None, backbone=a.backbone, bias=a.bias, split=a.split, seed=a.seed,
                epochs=a.epochs, best_val_auc=best)
     if a.eval_test:
         te = ISICDataset(trap_csv(a.splits, "test", a.bias, a.split), img_dir, EVAL_TF)

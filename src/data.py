@@ -92,3 +92,29 @@ class OODDataset(Dataset):
     def __getitem__(self, i):
         im = Image.open(self.df.at[i, "path"]).convert("RGB")
         return self.transform(im), int(self.labels[i])
+
+
+class PairDataset(ISICDataset):
+    """Returns (x, x', y): the same augmented view without and with synthetic artifacts.
+    The random augmentation is replayed with the same seed, so x and x' differ only by the inserted artifacts."""
+
+    def __init__(self, csv_path, img_dir, transform, types, seed=0):
+        super().__init__(csv_path, img_dir, transform)
+        self.types, self.seed = list(types), seed
+        self.epoch = 0
+
+    def __getitem__(self, i):
+        import random
+
+        import numpy as np
+
+        from artifacts import add_artifacts
+        im = Image.open(os.path.join(self.img_dir, self.df.at[i, "image"] + ".jpg")).convert("RGB")
+        rng = np.random.default_rng([self.seed, self.epoch, i])
+        art, _ = add_artifacts(np.asarray(im), self.types, rng)
+        s = int(rng.integers(2 ** 31))
+        random.seed(s), torch.manual_seed(s)
+        x = self.transform(im)
+        random.seed(s), torch.manual_seed(s)
+        x2 = self.transform(Image.fromarray(art))
+        return x, x2, int(self.labels[i])
