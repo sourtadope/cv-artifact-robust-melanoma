@@ -11,6 +11,7 @@ import pandas as pd
 from PIL import Image
 
 from artifacts import FUNCS, TYPES, lesion_mask
+from data import isic_path
 
 
 def main():
@@ -32,7 +33,7 @@ def main():
     cols = ["original", "lesion mask"] + TYPES + ["occlusion (ablation)"]
     rows = []
     for k, (_, r) in enumerate(pick.iterrows()):
-        im = np.asarray(Image.open(os.path.join(a.data, "images", r["image"] + ".jpg")).convert("RGB"))
+        im = np.asarray(Image.open(isic_path(os.path.join(a.data, "images"), r["image"])).convert("RGB"))
         s = a.size / min(im.shape[:2])
         im = cv2.resize(im, (round(im.shape[1] * s), round(im.shape[0] * s)), interpolation=cv2.INTER_AREA)
         y0, x0 = (im.shape[0] - a.size) // 2, (im.shape[1] - a.size) // 2

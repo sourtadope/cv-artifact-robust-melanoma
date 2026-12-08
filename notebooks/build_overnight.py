@@ -38,6 +38,8 @@ cells = [
 
 These are **first single-seed results**, not the final comparison (that needs several seeds and all bias levels)."""),
     code(SETUP),
+    md("## 0. Split checks again (fixed: ~2k ISIC 2019 MSK images are named '<id>_downsampled')"),
+    code('!python src/check_splits.py --isic {DATA} --external external --out results/stage1'),
     md("## 1. Artifact gallery"),
     code('!python src/make_gallery.py --data {DATA} --splits {SPLITS} --n 8 --out results/stage3\n'
          'from IPython.display import Image as IPImage, display\n'

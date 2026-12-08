@@ -39,17 +39,27 @@ def trap_csv(splits_dir, part, bias, split):
     return os.path.join(splits_dir, f"{part}_bias_{b}_{split}.csv")
 
 
+def isic_path(img_dir, image_id):
+    """ISIC 2019 ships ~2k MSK images as '<id>_downsampled.jpg', while the trap-set csv files use '<id>'."""
+    p = os.path.join(img_dir, image_id + ".jpg")
+    return p if os.path.exists(p) else os.path.join(img_dir, image_id + "_downsampled.jpg")
+
+
 class ISICDataset(Dataset):
     def __init__(self, csv_path, img_dir, transform):
         self.df = pd.read_csv(csv_path, index_col=0).reset_index(drop=True)
         self.img_dir, self.transform = img_dir, transform
         self.labels = self.df["label"].astype(int).values
+        self.paths = [isic_path(img_dir, n) for n in self.df["image"]]
+        missing = sum(not os.path.exists(q) for q in self.paths)
+        if missing:
+            raise FileNotFoundError(f"{missing} images of {csv_path} not found in {img_dir}")
 
     def __len__(self):
         return len(self.df)
 
     def __getitem__(self, i):
-        im = Image.open(os.path.join(self.img_dir, self.df.at[i, "image"] + ".jpg")).convert("RGB")
+        im = Image.open(self.paths[i]).convert("RGB")
         return self.transform(im), int(self.labels[i])
 
 
@@ -109,7 +119,7 @@ class PairDataset(ISICDataset):
         import numpy as np
 
         from artifacts import add_artifacts
-        im = Image.open(os.path.join(self.img_dir, self.df.at[i, "image"] + ".jpg")).convert("RGB")
+        im = Image.open(self.paths[i]).convert("RGB")
         rng = np.random.default_rng([self.seed, self.epoch, i])
         art, _ = add_artifacts(np.asarray(im), self.types, rng)
         s = int(rng.integers(2 ** 31))

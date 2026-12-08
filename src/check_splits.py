@@ -44,6 +44,9 @@ def main():
 
     gt = pd.read_csv(os.path.join(a.isic, "ISIC_2019_Training_GroundTruth.csv"))
     meta = pd.read_csv(os.path.join(a.isic, "ISIC_2019_Training_Metadata.csv"))
+    # ISIC 2019 names ~2k MSK images '<id>_downsampled'; the trap sets use '<id>'
+    for d in (gt, meta):
+        d["image"] = d["image"].str.replace("_downsampled", "", regex=False)
     classes = [c for c in gt.columns if c != "image"]
     gt["dx"] = gt[classes].idxmax(axis=1)
     info = gt[["image", "dx"]].merge(meta, on="image", how="left")
@@ -100,7 +103,7 @@ def main():
     # 4. coverage
     man = os.path.join(a.isic, "manifest.csv")
     if os.path.exists(man):
-        have = set(pd.read_csv(man)["image"])
+        have = set(pd.read_csv(man)["image"].str.replace("_downsampled", "", regex=False))
         need = set(inferred["image"])
         rep += ["## 4. Coverage\n", f"Images needed by the splits: {len(need)}; missing from the resized folder: {len(need - have)}\n"]
 

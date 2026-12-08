@@ -93,6 +93,8 @@ def main():
         d = os.path.join(root, dom, cls)
         os.makedirs(d, exist_ok=True)
         src = os.path.join(images, r["image"] + ".jpg")
+        if not os.path.exists(src):  # ISIC 2019 '_downsampled' MSK images
+            src = os.path.join(images, r["image"] + "_downsampled.jpg")
         if not os.path.exists(src):
             n_missing += 1
             continue
