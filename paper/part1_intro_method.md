@@ -6,7 +6,7 @@ Two families of remedies exist. *Domain-generalisation* methods treat artifact g
 
 **Research question.** Does training with procedurally synthesised artifact counterfactuals and a prediction-consistency loss reduce artifact-shortcut reliance in melanoma classification, compared with ERM and EPVT under the same backbone and data?
 
-**Contributions.** (i) A procedural synthesiser for six dermoscopic artifact types that places artifacts outside an estimated lesion mask, and a consistency objective that compares the same augmented view with and without them. (ii) An audit of the public trap-set protocol: the positive label is exactly melanoma, but **42–49 % of the test images share a lesion with a training image**; I provide lesion-grouped splits. (iii) A controlled evaluation on the trap sets with seeds, paired bootstrap intervals, per-artifact subgroups and an artifact-sensitivity test, reported including the negative outcome.
+**Contributions.** (i) A procedural synthesiser for six dermoscopic artifact types that places artifacts outside an estimated lesion mask, and a consistency objective that compares the same augmented view with and without them. (ii) An audit of the public trap-set protocol: the positive label is exactly melanoma, but **42–49 % of the test images share a lesion with a training image**; I provide lesion-grouped splits. (iii) A controlled evaluation on the trap sets with seeds, five splits, two backbones, EPVT as baseline, paired bootstrap intervals, per-artifact subgroups, an artifact-sensitivity test with held-out artifact types and an image-source analysis, reported including the negative outcome and the reasons for it.
 
 # 2 Related work
 

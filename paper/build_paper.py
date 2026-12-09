@@ -299,6 +299,7 @@ w("EPVT_TEXT")
 extra_auto.setdefault("AUTO_SPLITS", "")
 extra_auto.setdefault("AUTO_VIT", "")
 extra_auto.setdefault("AUTO_EPVT_TIME", "")
+extra_auto.setdefault("AUTO_ABS_EPVT", "")
 if ONR is not None:
     S2 = ONR[(ONR.split_set == "original") & (ONR.backbone == "resnet50") & (ONR.split > 1) & ONR.method.isin(["erm", "cons_lam1"])]
     dd = []
@@ -320,6 +321,7 @@ if ONR is not None:
             s_ += f"ERM reaches {ms(ve)} and my method {ms(vc)} ({len(vc)} seed{'s' if len(vc) > 1 else ''})"
         if len(vp):
             s_ += f", and EPVT, the domain-generalisation baseline built for artifact domains, reaches {vp.iloc[0]:.3f}"
+            extra_auto["AUTO_ABS_EPVT"] = f"(EPVT, run from its authors' code, reaches {vp.iloc[0]:.3f})"
         extra_auto["AUTO_VIT"] = s_ + "."
 if os.path.exists(f"{ON}/epvt.json"):
     ej = json.load(open(f"{ON}/epvt.json"))
@@ -333,8 +335,9 @@ extra = {**extra, **extra_auto}
 parts = ["front.md", "part1_intro_method.md", "part2_results.md", "part3_discussion.md", "references.md"]
 md = "\n\n".join(open(p).read() for p in parts if os.path.exists(p))
 for k in ["ABSTRACT_TEXT", "SUBGROUP_TEXT", "SENS_TEXT", "GROUPED_TEXT", "EPVT_TEXT", "DISCUSSION_SEEDS", "DISCUSSION_SENS", "GROUPED_DISCUSSION",
-          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "AUTO_SPLITS", "AUTO_VIT", "AUTO_EPVT_TIME"]:
+          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "AUTO_SPLITS", "AUTO_VIT", "AUTO_EPVT_TIME", "AUTO_ABS_EPVT"]:
     md = md.replace(k, extra.get(k, ""))
+md = md.replace(" .", ".").replace("  ", " ")
 open("paper.md", "w").write(md)
 subprocess.run(["pandoc", "paper.md", "-o", "paper.pdf", "--pdf-engine=xelatex", "-V", "mainfont=DejaVu Serif",
                 "-V", "sansfont=DejaVu Sans", "-V", "monofont=DejaVu Sans Mono", "-V", "fontsize=10pt",

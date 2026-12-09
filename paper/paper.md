@@ -2,12 +2,12 @@
 title: "Do synthetic artifact interventions stop dermoscopic melanoma classifiers from relying on artifacts they have never seen?"
 subtitle: "Artifact-counterfactual consistency training under artifact shift"
 author:
-  - "Said Tursunkulov · student ID 230166 · group CS1-23"
-  - "Computer Vision research project, Central Asian University · lecturer: Ibragim Atadjanov"
+ - "Said Tursunkulov · student ID 230166 · group CS1-23"
+ - "Computer Vision research project, Central Asian University · lecturer: Ibragim Atadjanov"
 date: "December 2026 — Category A (reliability and transfer), secondary G (efficiency)"
 ---
 
-**Abstract.** Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and hair as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals (six artifact types drawn outside an estimated lesion mask, with a Jensen–Shannon consistency loss between the clean and the artifact view) reduces this reliance. On the trap sets of Bissoto et al., where the artifact–melanoma correlation of training is reversed at test time, ERM trained at the highest bias reaches a validation AUC of 0.95 but a trap-test AUC of only 0.540 ± 0.018 over three seeds. My method reaches 0.555 ± 0.013, and the paired difference changes sign between seeds (−0.021 to +0.033). It does remove the reaction to synthetic artifacts: ERM shifts p(melanoma) by +0.31 for an added ruler and +0.34 for a dark corner, my model by less than 0.01 on average. This invariance does not turn into a reliable gain under real artifact shift. I also find that 42–49 % of the trap test images share a lesion with a training image; on lesion-grouped splits both models fall below chance (0.465 and 0.456, one seed). Code, logs and all result files are public.
+**Abstract.** Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark lens corners and hair as shortcuts. I test whether training a classifier to be invariant to procedurally synthesised artifact counterfactuals (six artifact types drawn outside an estimated lesion mask, with a Jensen–Shannon consistency loss between the clean and the edited view) reduces this reliance, also for artifact types it never saw synthesised. On the trap sets of Bissoto et al., where the artifact–melanoma correlation of training is reversed at test time, a ResNet-50 trained with ERM reaches a validation AUC of 0.95 but a trap-test AUC of only 0.540 ± 0.018 over three seeds. My method reaches 0.555 ± 0.013, and across five trap splits and with a ViT-B/16 backbone the sign of the difference changes. The models do become invariant to the synthetic artifacts they were trained with (ERM shifts p(melanoma) by +0.31 for an added ruler, my model by less than 0.01), but a model that never saw synthetic rulers reacts to them almost as strongly as ERM: the invariance is specific to each drawn type. An image-source analysis shows a second reason for the failure: the trap sets also reverse the association between melanoma and the archive an image comes from (the archive alone ranks the test images with AUC 0.42), and the models follow it. Finally, 42–49 % of the trap test images share a lesion with a training image; on lesion-grouped splits both models end at chance. Code, logs and all result files are public.
 
 
 # 1 Introduction
@@ -18,7 +18,7 @@ Two families of remedies exist. *Domain-generalisation* methods treat artifact g
 
 **Research question.** Does training with procedurally synthesised artifact counterfactuals and a prediction-consistency loss reduce artifact-shortcut reliance in melanoma classification, compared with ERM and EPVT under the same backbone and data?
 
-**Contributions.** (i) A procedural synthesiser for six dermoscopic artifact types that places artifacts outside an estimated lesion mask, and a consistency objective that compares the same augmented view with and without them. (ii) An audit of the public trap-set protocol: the positive label is exactly melanoma, but **42–49 % of the test images share a lesion with a training image**; I provide lesion-grouped splits. (iii) A controlled evaluation on the trap sets with seeds, paired bootstrap intervals, per-artifact subgroups and an artifact-sensitivity test, reported including the negative outcome.
+**Contributions.** (i) A procedural synthesiser for six dermoscopic artifact types that places artifacts outside an estimated lesion mask, and a consistency objective that compares the same augmented view with and without them. (ii) An audit of the public trap-set protocol: the positive label is exactly melanoma, but **42–49 % of the test images share a lesion with a training image**; I provide lesion-grouped splits. (iii) A controlled evaluation on the trap sets with seeds, five splits, two backbones, EPVT as baseline, paired bootstrap intervals, per-artifact subgroups, an artifact-sensitivity test with held-out artifact types and an image-source analysis, reported including the negative outcome and the reasons for it.
 
 # 2 Related work
 
@@ -267,7 +267,7 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 **The lesion leakage makes the published test easier.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both models end at chance over three seeds (0.499 and 0.503), about 0.04–0.05 below the published split, so the overlap makes the published trap test look easier than it is. The comparison between the methods does not change.
 
-**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch for ResNet-50 (145 s vs 54 s) and about twice as slow for ViT-B/16.  Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
+**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch for ResNet-50 (145 s vs 54 s) and about twice as slow for ViT-B/16. Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
 
 # 7 Limitations
 
