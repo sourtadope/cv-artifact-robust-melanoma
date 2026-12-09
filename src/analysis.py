@@ -51,12 +51,16 @@ def summary(a):
     os.makedirs(a.out, exist_ok=True)
     R = load_runs(a.runs)
     R["split_set"] = R["dir"].map(lambda d: "grouped" if "grouped" in d else "original")
-    keep = ["tag", "method", "bias", "seed", "split_set", "best_val_auc", "test_auc", "test_bacc"]
-    R[keep].sort_values(["split_set", "bias", "method", "seed"]).to_csv(os.path.join(a.out, "all_runs.csv"), index=False)
-    out = {"runs": R[keep].sort_values(["split_set", "bias", "method", "seed"]).round(4).to_dict("records")}
+    R["backbone"] = R.get("backbone", pd.Series(["resnet50"] * len(R))).fillna("resnet50")
+    R["split"] = R.get("split", pd.Series([1] * len(R))).fillna(1).astype(int)
+    K = ["split_set", "backbone", "split", "bias"]
+    keep = ["tag", "method"] + K + ["seed", "best_val_auc", "test_auc", "test_bacc"]
+    R = R.sort_values(K + ["method", "seed"])
+    R[keep].to_csv(os.path.join(a.out, "all_runs.csv"), index=False)
+    out = {"runs": R[keep].round(4).to_dict("records")}
 
     # mean +- std over seeds
-    g = R.groupby(["split_set", "bias", "method"])
+    g = R.groupby(K + ["method"])
     S = g["test_auc"].agg(["mean", "std", "count"]).join(g["best_val_auc"].mean().rename("val_mean")).reset_index()
     S.to_csv(os.path.join(a.out, "seed_summary.csv"), index=False)
     out["seed_summary"] = S.round(4).to_dict("records")
@@ -65,13 +69,15 @@ def summary(a):
     preds = {r.tag: pd.read_csv(os.path.join(r.dir, "pred_test.csv")) for r in R.itertuples()}
     P = []
     for r in R[R.method != "erm"].itertuples():
-        base = R[(R.method == "erm") & (R.bias == r.bias) & (R.seed == r.seed) & (R.split_set == r.split_set)]
+        base = R[(R.method == "erm") & (R.bias == r.bias) & (R.seed == r.seed) & (R.split_set == r.split_set)
+                 & (R.backbone == r.backbone) & (R.split == r.split)]
         if not len(base):
             continue
         A, B = preds[base.iloc[0].tag], preds[r.tag]
         M = A.merge(B, on="image", suffixes=("_a", "_b"))
         mean, lo, hi = boot_auc_diff(M["y_a"].values, M["p_a"].values, M["p_b"].values)
-        P.append(dict(method=r.method, bias=r.bias, seed=r.seed, split_set=r.split_set, diff=mean, ci_lo=lo, ci_hi=hi))
+        P.append(dict(method=r.method, split_set=r.split_set, backbone=r.backbone, split=r.split, bias=r.bias, seed=r.seed,
+                      diff=mean, ci_lo=lo, ci_hi=hi))
     P = pd.DataFrame(P)
     P.to_csv(os.path.join(a.out, "paired_bootstrap.csv"), index=False)
     out["paired_vs_erm"] = P.round(4).to_dict("records")
@@ -86,11 +92,12 @@ def summary(a):
                 s = d[(d[art] > 0.6) == has]
                 if s["y"].nunique() == 2 and len(s) >= 30:
                     G.append(dict(tag=r.tag, method=r.method, bias=r.bias, seed=r.seed, split_set=r.split_set,
+                                  backbone=r.backbone, split=r.split,
                                   artifact=art, present=has, n=len(s), pos=int(s["y"].sum()),
                                   auc=roc_auc_score(s["y"], s["p"])))
     G = pd.DataFrame(G)
     G.to_csv(os.path.join(a.out, "subgroups.csv"), index=False)
-    Gm = G.groupby(["split_set", "bias", "method", "artifact", "present"]).agg(auc=("auc", "mean"), n=("n", "mean")).reset_index()
+    Gm = G.groupby(K + ["method", "artifact", "present"]).agg(auc=("auc", "mean"), n=("n", "mean")).reset_index()
     out["subgroups_mean"] = Gm.round(4).to_dict("records")
     json.dump(out, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
     print("SUMMARY_JSON_START")
@@ -186,9 +193,56 @@ def demo(a):
     print("DEMO_JSON_END")
 
 
+def source(a):
+    """Image source (BCN20000 / HAM10000 / MSK) from the ISIC 2019 metadata, and how it relates to label, artifacts and errors."""
+    os.makedirs(a.out, exist_ok=True)
+    meta = pd.read_csv(os.path.join(a.data, "ISIC_2019_Training_Metadata.csv"))
+    ds = meta["image"].str.endswith("_downsampled")
+    meta["image"] = meta["image"].str.replace("_downsampled", "", regex=False)
+    pre = meta["lesion_id"].astype(str).str.extract(r"^([A-Za-z]+)")[0]
+    meta["source"] = np.where(meta["lesion_id"].notna(), pre.str.upper().str.replace(r"\d", "", regex=True), np.where(ds, "MSK", "other"))
+    meta.loc[meta.source.str.startswith("MSK"), "source"] = "MSK"
+    src = meta.set_index("image")["source"]
+    inf = pd.read_csv(a.inferred, index_col=0).set_index("image")
+    out = {"counts": src.value_counts().to_dict()}
+    rows = []
+    for part in ["train", "val", "test"]:
+        df = pd.read_csv(os.path.join(a.splits, f"{part}_bias_{a.bias}_1.csv"), index_col=0)
+        df = df.join(src, on="image").join(inf[[c for c in ARTS if c in inf.columns]], on="image")
+        for s_, d in df.groupby("source"):
+            rows.append(dict(part=part, source=s_, n=len(d), share=len(d) / len(df), mel_rate=d["label"].mean(),
+                             **{f"{c}_rate": float((d[c] > 0.6).mean()) for c in ["ruler", "dark_corner", "hair"] if c in d}))
+    T = pd.DataFrame(rows)
+    T.to_csv(os.path.join(a.out, "source_parts.csv"), index=False)
+    out["parts"] = T.round(4).to_dict("records")
+    R = load_runs(a.runs)
+    A = []
+    for r in R.itertuples():
+        if "grouped" in r.dir or float(r.bias) != float(a.bias) or int(getattr(r, "split", 1)) != 1:
+            continue
+        p = pd.read_csv(os.path.join(r.dir, "pred_test.csv")).join(src, on="image")
+        for s_, d in p.groupby("source"):
+            if d["y"].nunique() == 2:
+                A.append(dict(tag=r.tag, method=r.method, backbone=getattr(r, "backbone", "resnet50"), seed=r.seed, source=s_,
+                              n=len(d), pos=int(d["y"].sum()), auc=roc_auc_score(d["y"], d["p"]), mean_p=float(d["p"].mean())))
+        # how well does the image source alone rank the test images? (source -> train melanoma rate)
+    A = pd.DataFrame(A)
+    A.to_csv(os.path.join(a.out, "source_auc.csv"), index=False)
+    out["auc"] = A.groupby(["backbone", "method", "source"]).agg(auc=("auc", "mean"), n=("n", "first"), pos=("pos", "first"),
+                                                                  mean_p=("mean_p", "mean"), runs=("auc", "size")).reset_index().round(4).to_dict("records")
+    tr = T[T.part == "train"].set_index("source")["mel_rate"]
+    te = pd.read_csv(os.path.join(a.splits, f"test_bias_{a.bias}_1.csv"), index_col=0).join(src, on="image")
+    te["src_score"] = te["source"].map(tr).fillna(tr.mean())
+    out["source_only_auc"] = float(roc_auc_score(te["label"], te["src_score"]))
+    json.dump(out, open(os.path.join(a.out, "source.json"), "w"), indent=1)
+    print("SOURCE_JSON_START")
+    print(json.dumps(out))
+    print("SOURCE_JSON_END")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["summary", "sensitivity", "demo"])
+    ap.add_argument("cmd", choices=["summary", "sensitivity", "demo", "source"])
     ap.add_argument("--runs", default="results/**/metrics.json")
     ap.add_argument("--inferred")
     ap.add_argument("--data"), ap.add_argument("--splits")
@@ -198,4 +252,4 @@ if __name__ == "__main__":
     ap.add_argument("--gallery_csv", default="results/stage3/artifact_gallery_images.csv")
     ap.add_argument("--out", default="results/final")
     a = ap.parse_args()
-    dict(summary=summary, sensitivity=sensitivity, demo=demo)[a.cmd](a)
+    dict(summary=summary, sensitivity=sensitivity, demo=demo, source=source)[a.cmd](a)
