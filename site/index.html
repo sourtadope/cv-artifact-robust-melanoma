@@ -130,7 +130,7 @@
 
   <div class="prose" style="margin-top:2.4rem">
     <h3>Where the errors are</h3>
-    <p>Splitting the trap test by the artifacts each image really has shows that the small gain of my method is spread evenly, not concentrated where the artifacts are. Inside the ruler subgroup both models are at chance. A ruler that is in every image of a group cannot help or hurt inside it, so this points to how ruler images differ from the rest, for example which clinic they come from, rather than to the ruler itself.</p>
+    <p>Splitting the trap test by the artifacts each image really has shows that the small gain of my method is spread evenly, not concentrated where the artifacts are. Inside the ruler subgroup both models are at chance. A ruler that is in every image of a group cannot help or hurt inside it, so this points to how ruler images differ from the rest rather than to the ruler itself. The next figure shows what that difference is.</p>
   </div>
   <figure class="wide">
     <div class="chart" id="subChart"></div>
@@ -142,11 +142,12 @@
   <div data-needs="source">
     <div class="prose" style="margin-top:2.4rem">
       <h3>Which clinic the image comes from</h3>
-      <p id="srcIntro"></p>
+      <p id="srcIntro">ISIC 2019 merges three archives: BCN20000 from Barcelona, HAM10000 from Vienna and Queensland, and MSK from New York, plus a few older images. Each archive has its own artifacts, so resampling the data by artifacts also reshuffles the archives. In training, BCN and MSK images are melanoma-heavy (30 % and 35 %) and HAM images mostly benign (7 %). In the test part MSK images are almost all benign (5 % melanoma) while HAM has 21 %.</p>
+      <p>Ranking the test images by nothing but their archive's melanoma rate in training gives an AUC of 0.42: the archive cue is reversed just like the artifacts. The models behave as if they used it. They give MSK test images a mean melanoma probability of 0.44 although only 5 % are melanomas, and inside MSK they rank worse than chance (0.45), while inside HAM they reach 0.66–0.68. The archive comes with its own colours, resolution and framing, a shortcut that no artifact synthesiser touches.</p>
     </div>
     <figure class="wide">
       <div class="chart" id="srcChart"></div>
-      <figcaption id="srcCap"><b>Figure 7.</b> Image source from the ISIC 2019 metadata: share of each part of the trap split and melanoma rate.</figcaption>
+      <figcaption id="srcCap"><b>Figure 7.</b> Archive of each image (from the lesion identifiers in the ISIC 2019 metadata) in trap split 1 at bias 1: its share of the training and test part, and its melanoma rate. Hover for the artifact rates.</figcaption>
       <details class="table"><summary>Show as a table</summary><div id="srcTable"></div></details>
     </figure>
   </div>

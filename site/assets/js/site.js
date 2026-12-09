@@ -346,12 +346,13 @@ function groupsFor(metric, settings = SETTING) {
 /* ---------- figure 7: image source (only when the analysis exists) ---------- */
 (function srcFig() {
   const S = D.source; if (!S || !S.parts) return;
-  const srcs = [...new Set(S.parts.map(p => p.source))].filter(s => s !== "other").sort();
+  const srcs = ["BCN", "HAM", "MSK"].filter(s => S.parts.some(p => p.source === s));
   const parts = ["train", "test"];
   function draw() {
     const c = $("srcChart"), W = widthOf(c), left = 120, right = 30, top = 30, rowH = 24, gap = 26;
     const H = top + srcs.length * (parts.length * rowH + gap) + 20, s = svgFor(c, W, H);
-    const half = (W - left - right - 30) / 2, X1 = v => left + v * half, X2 = v => left + half + 30 + v * half;
+    const half = (W - left - right - 30) / 2, top_ = Math.max(.5, ...S.parts.map(p => Math.max(p.share, p.mel_rate))) * 1.15;
+    const X1 = v => left + v / top_ * half, X2 = v => left + half + 30 + v / top_ * half;
     text(s, left, top - 14, "share of the part", { class: "strong" }); text(s, left + half + 30, top - 14, "melanoma rate", { class: "strong" });
     srcs.forEach((src, i) => {
       const y0 = top + i * (parts.length * rowH + gap);
@@ -364,7 +365,9 @@ function groupsFor(metric, settings = SETTING) {
         text(s, X1(r.share) + 5, y + 15, pct(r.share), { class: "ink", "font-size": 11 });
         const b2 = el("rect", { x: X2(0), y: y + 3, width: Math.max(2, X2(r.mel_rate) - X2(0)), height: rowH - 8, rx: 3, fill: css("--pos"), "fill-opacity": pt === "train" ? 1 : .55 }, s);
         text(s, X2(r.mel_rate) + 5, y + 15, pct(r.mel_rate), { class: "ink", "font-size": 11 });
-        const t = `<b>${src}, ${pt} part</b><br>${r.n.toLocaleString("en")} images (${pct(r.share)})<br>melanoma rate ${pct(r.mel_rate)}<br>rulers ${pct(r.ruler_rate || 0)}, dark corners ${pct(r.dark_corner_rate || 0)}`;
+        const au = pt === "test" && S.auc ? S.auc.filter(a => a.source === src) : [];
+        const t = `<b>${src}, ${pt} part</b><br>${r.n.toLocaleString("en")} images (${pct(r.share)})<br>melanoma rate ${pct(r.mel_rate)}<br>rulers ${pct(r.ruler_rate || 0)}, dark corners ${pct(r.dark_corner_rate || 0)}` +
+          au.map(a => `<br>${M(a.method).short} AUC inside ${src}: ${f3(a.auc)}`).join("");
         hover(b1, t); hover(b2, t);
       });
     });
