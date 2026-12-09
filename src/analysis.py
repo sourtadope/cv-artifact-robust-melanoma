@@ -208,7 +208,10 @@ def source(a):
     rows = []
     for part in ["train", "val", "test"]:
         df = pd.read_csv(os.path.join(a.splits, f"{part}_bias_{a.bias}_1.csv"), index_col=0)
-        df = df.join(src, on="image").join(inf[[c for c in ARTS if c in inf.columns]], on="image")
+        add = [c for c in ARTS if c in inf.columns and c not in df.columns]   # trap CSVs already carry the artifact scores
+        df = df.join(src, on="image")
+        if add:
+            df = df.join(inf[add], on="image")
         for s_, d in df.groupby("source"):
             rows.append(dict(part=part, source=s_, n=len(d), share=len(d) / len(df), mel_rate=d["label"].mean(),
                              **{f"{c}_rate": float((d[c] > 0.6).mean()) for c in ["ruler", "dark_corner", "hair"] if c in d}))
