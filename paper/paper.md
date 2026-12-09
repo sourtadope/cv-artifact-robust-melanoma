@@ -166,7 +166,33 @@ After regrouping, no test image shares a lesion with training (0 % in all 60 spl
 
 On the lesion-grouped split both models fall **below chance** on the trap test (ERM 0.465, mine 0.456), although the bias of this split is weaker than that of the original one. Validation AUC drops much less (0.930 and 0.935, against 0.949 and 0.954 on the original split). This suggests that the lesion overlap makes the original trap test look easier: a model can recognise a test lesion it has already seen in training, whatever artifacts the image carries. With one seed and a different composition of the three parts this is an indication, not a measurement of the leakage effect. The comparison of the two methods does not change: mine is 0.009 below ERM.
 
-## 5.6 Cost
+## 5.6 Image source
+
+ISIC 2019 merges images from three clinics' archives (BCN20000, HAM10000 and MSK). The metadata gives the source of each image through its lesion identifier. Share and melanoma rate per source in trap split 1 at bias 1:
+
+| Source | train share | train melanoma rate | test share | test melanoma rate | train rulers | test rulers |
+|---|---|---|---|---|---|---|
+| BCN | 39% | 30% | 47% | 21% | 20% | 48% |
+| HAM | 50% | 7% | 30% | 21% | 5% | 20% |
+| MSK | 6% | 35% | 19% | 5% | 38% | 74% |
+| other | 4% | 19% | 4% | 27% | 25% | 35% |
+
+: Image source in trap split 1, bias 1.
+
+Ranking the test images only by the melanoma rate of their source in training gives an AUC of 0.419.
+
+| Source | test images | melanomas | ERM AUC | Mine AUC |
+|---|---|---|---|---|
+| BCN | 2914 | 614 | 0.514 | 0.528 |
+| HAM | 1878 | 388 | 0.665 | 0.681 |
+| MSK | 1160 | 60 | 0.447 | 0.457 |
+| other | 229 | 61 | 0.458 | 0.488 |
+
+: Trap-test AUC within each source (seed 0, split 1).
+
+The archive cue is reversed in the same way as the artifacts. In training, BCN and MSK images are melanoma-heavy (30 % and 35 %) and HAM images mostly benign (7 %); in the test part MSK is almost entirely benign (5 %) and HAM has 21 % melanomas. MSK images make up 6 % of the training part but 19 % of the test part, and 74 % of those test images carry a ruler. Ranking the test images only by the melanoma rate of their archive in training gives an AUC of 0.419, well below chance. The models behave accordingly: their mean p(melanoma) on MSK test images is 0.44 although only 5 % are melanomas, against 0.21 on HAM, and inside MSK their ranking is below chance (0.45). Inside HAM, where the archive cue is constant, both reach 0.66–0.68, higher than their overall trap-test AUC. Part of what fails on the trap test is therefore a dataset-of-origin shortcut that is entangled with the artifacts but not reducible to them, and no artifact synthesiser can remove it.
+
+## 5.7 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
@@ -187,7 +213,7 @@ Why does the idea fail here? Four explanations are compatible with the data; the
 
 1. **Synthetic and real artifacts are different features.** The consistency loss teaches the network to ignore *my* rulers, bubbles and vignettes. If it can tell them apart from the real ones (sharper ticks, uniform colours, perfect circles), it can learn "synthetic ruler → ignore" while keeping "real ruler → melanoma". The sensitivity test speaks against the simple form of this explanation: ERM responds to my synthetic rulers, dark corners and hair exactly in the direction of its training bias, so the synthetic artifacts activate the learned shortcut, and my model no longer responds to them. Yet the trap-test AUC rises by only 0.014 on average. Invariance to these artifact features is learned, but it is not what limits performance on the trap test.
 2. **The real artifact is never removed.** A counterfactual pair always contains the original image with its real artifacts in *both* views. Adding a ruler to a benign image does create a "ruler without melanoma" example, but the real rulers in the training set stay perfectly predictive at bias 1, and the objective never asks the model to be invariant to them. Removing artifacts (inpainting) instead of adding them would attack the shortcut directly; it is harder to do convincingly and is the natural next step.
-3. **The shortcut is not only the six artifact types.** The bias of the trap sets is defined through inferred artifact labels, and these correlate with the image source (BCN20000, HAM10000, MSK), which also differs in colour, resolution and framing. A model can exploit source style that no artifact synthesiser touches. This is a hypothesis; I have not tested it.
+3. **The shortcut is not only the six artifact types.** The bias of the trap sets is defined through inferred artifact labels, and artifacts are tied to the archive an image comes from (BCN20000, HAM10000, MSK), which also differs in colour, resolution and framing. The image-source analysis supports this explanation: resampling by artifacts reverses the archive–melanoma association as well (archive alone ranks the test images with AUC 0.42), the models' predictions follow the training melanoma rate of each archive, and inside the single archive where this cue is constant (HAM) they rank clearly better than overall. Artifact synthesis cannot touch this cue.
 4. **Model selection rewards the shortcut.** The validation part carries the training bias, so the selected checkpoint is the one that uses the shortcut best. All variants with synthetic artifacts reach a slightly *higher* validation AUC than ERM, which suggests they still fit the shortcut. This protocol is the one of [2] and is what a practitioner without a debiased validation set would do, so I kept it.
 
 **The lesion leakage matters for in-distribution numbers, not for the main conclusion.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both ERM and my method fall below chance (0.465 and 0.456, one seed), so the overlap probably makes the published trap test look easier than it is. The comparison between the methods does not change.

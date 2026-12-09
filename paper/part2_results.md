@@ -87,7 +87,32 @@ After regrouping, no test image shares a lesion with training (0 % in all 60 spl
 : Lesion-grouped split.
 
 GROUPED_TEXT
-## 5.6 Cost
+## 5.6 Image source
+
+ISIC 2019 merges images from three clinics' archives (BCN20000, HAM10000 and MSK). The metadata gives the source of each image through its lesion identifier. Share and melanoma rate per source in trap split 1 at bias 1:
+
+| Source | train share | train melanoma rate | test share | test melanoma rate | train rulers | test rulers |
+|---|---|---|---|---|---|---|
+| BCN | 39% | 30% | 47% | 21% | 20% | 48% |
+| HAM | 50% | 7% | 30% | 21% | 5% | 20% |
+| MSK | 6% | 35% | 19% | 5% | 38% | 74% |
+| other | 4% | 19% | 4% | 27% | 25% | 35% |
+
+: Image source in trap split 1, bias 1.
+
+Ranking the test images only by the melanoma rate of their source in training gives an AUC of 0.419.
+
+| Source | test images | melanomas | ERM AUC | Mine AUC |
+|---|---|---|---|---|
+| BCN | 2914 | 614 | 0.514 | 0.528 |
+| HAM | 1878 | 388 | 0.665 | 0.681 |
+| MSK | 1160 | 60 | 0.447 | 0.457 |
+| other | 229 | 61 | 0.458 | 0.488 |
+
+: Trap-test AUC within each source (seed 0, split 1).
+
+SOURCE_TEXT
+## 5.7 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
