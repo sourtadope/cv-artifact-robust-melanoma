@@ -1,462 +1,220 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artifact-Robust Melanoma Classification</title>
-<meta name="claude:search" content="Research project page for a computer vision study on whether dermoscopic melanoma classifiers can be made robust to imaging artifacts such as rulers, hair and ink marks. It shows the problem, a data audit, the artifact-synthesis method with a gallery of real skin images, first results as charts and tables, costs and the project plan. A scientific poster or project website.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
-<style>
-/* VOICE work: a research poster a reviewer reads in five minutes
-   IDEA a dermatology research poster: real dermoscopy tiles, surgical-marker violet for my method
-   PICTURE the counterfactual pair x / x' going into one model, built from real ISIC tiles
-   COLOUR white ground, ink, marker violet #5b3cc4 (method), lesion brown #8b4a2b (ERM), one wash of pale violet
-   TYPE Public Sans 800 display + Public Sans text, JetBrains Mono only for file names
-   LAYOUT title across the top, picture full width beneath; sections as bands, text beside each graphic */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121014);--ink:light-dark(#17141a,#efeaf2);--mute:light-dark(#5d5763,#aaa2b0);--line:light-dark(#e4e0e8,#2e2933);--wash:light-dark(#f2eefb,#1d1826);--vio:light-dark(#5b3cc4,#a994ff);--brn:light-dark(#8b4a2b,#d99a74);--card:light-dark(#faf9fc,#18151c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
-h2{font-size:clamp(26px,3.2vw,38px);font-weight:800;margin-bottom:14px}
-h3{font-size:19px;font-weight:700;margin:0 0 6px}
-p{margin:0 0 12px;max-width:68ch}
-a{color:var(--vio)}
-code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
-.band{padding:clamp(32px,4.5vw,64px) max(5vw,16px)}
-.wrap{max-width:1180px;margin:0 auto}
-.wash{background:var(--wash)}
-.mute{color:var(--mute)}
-.scroll{overflow-x:auto}
-img{max-width:100%;display:block}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teaching a melanoma classifier to ignore rulers</title>
+<meta name="description" content="A computer vision research project: do synthetic artifact counterfactuals stop dermoscopic melanoma classifiers from using real artifacts as shortcuts?">
+<meta name="author" content="Said Tursunkulov">
+<meta property="og:title" content="Teaching a melanoma classifier to ignore rulers">
+<meta property="og:description" content="Synthetic artifact counterfactuals vs. real shortcuts in dermoscopic melanoma classification. Paper, code and an interactive demo.">
+<meta property="og:image" content="assets/img/og.jpg">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-
-<style>
-.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;gap:18px;align-items:center;padding:12px max(5vw,16px);overflow-x:auto;white-space:nowrap}
-.nav b{font-weight:800;margin-right:auto}
-.nav a{color:var(--ink);text-decoration:none;font-size:15px}
-.nav a:hover{color:var(--vio)}
-@media(max-width:700px){.nav .links{display:none}}
-</style>
-<nav class="nav"><div class="wrap"><b>Artifact-robust melanoma</b><span class="links"><a href="#problem">Problem</a> &nbsp; <a href="#audit">Data audit</a> &nbsp; <a href="#method">Method</a> &nbsp; <a href="#results">Results</a> &nbsp; <a href="#demo">Demo</a> &nbsp; <a href="#paper">Paper</a> &nbsp; <a href="#plan">Plan</a> &nbsp; <a href="#code">Code</a></span></div></nav>
-
-<style>
-.hero h1{font-size:clamp(32px,4.6vw,54px);font-weight:800;max-width:22ch}
-.who{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 26px;color:var(--mute)}
-.pill{display:inline-block;background:var(--vio);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600}
-.pair{display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,.9fr) auto minmax(0,1fr);gap:clamp(8px,1.5vw,20px);align-items:center;background:var(--wash);border-radius:18px;padding:clamp(14px,2.5vw,32px)}
-.views{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;box-shadow:0 1px 0 var(--line)}
-.tile img{width:100%;height:100%;object-fit:cover}
-.tile span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:2px 8px;border-radius:6px}
-.arrow{font-size:28px;color:var(--mute)}
-.model{background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:16px;text-align:center}
-.model b{display:block;font-size:20px}
-.model small{color:var(--mute);font-size:13px}
-.out{display:grid;gap:10px}
-.prob{background:var(--bg);border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
-.prob small{color:var(--mute);font-size:13px}
-.bar{height:10px;background:var(--line);border-radius:5px;margin-top:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--vio)}
-.loss{grid-column:1/-1;text-align:center;font-size:clamp(16px,2vw,20px);font-weight:600}
-.loss em{font-style:normal;color:var(--vio)}
-@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr);}.arrow{transform:rotate(90deg);justify-self:center}.views{grid-template-columns:1fr 1fr}.out{grid-template-columns:1fr 1fr}}
-</style>
-<header class="band hero"><div class="wrap">
-  <span class="pill" id="pill">Results · 9 Dec 2026</span> <a class="pill" style="background:var(--ink);text-decoration:none" href="paper.pdf">Read the paper (PDF)</a>
-  <h1 style="margin-top:14px">Do synthetic artifacts stop melanoma classifiers from relying on artifacts they have never seen?</h1>
-  <div class="who"><span><b style="color:var(--ink)">Said Tursunkulov</b> · ID 230166 · CS1-23</span><span>Computer Vision, Central Asian University, 2026–2027</span><span>Lecturer: Ibragim Atadjanov</span><span>Category A — reliability and transfer</span></div>
-  <div class="pair" aria-label="How artifact-counterfactual consistency training works">
-    <div class="views">
-      <div class="tile"><img src="t_orig.jpg" alt="Dermoscopy image of a pigmented lesion without artifacts"><span>x — original</span></div>
-      <div class="tile"><img src="t_ruler.jpg" alt="The same image with a synthetic ruler along the left edge"><span>x′ — + synthetic ruler</span></div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="model"><b>Same classifier</b><small>ResNet-50 / ViT-B/16, shared weights, same augmented view</small></div>
-    <div class="arrow">→</div>
-    <div class="out">
-      <div class="prob"><small>p(melanoma | x)</small><div class="bar"><i style="width:62%"></i></div></div>
-      <div class="prob"><small>p(melanoma | x′) — pulled to match</small><div class="bar"><i style="width:62%"></i></div></div>
-    </div>
-    <div class="loss">L = CE(x) + CE(x′) + <em>λ · JS( p(x) ‖ p(x′) )</em> — the prediction must not change when only an artifact is added</div>
+<div class="page">
+  <div class="top">
+    <a href="#" class="sans"><b>Artifact-robust melanoma classification</b></a>
+    <nav aria-label="Sections">
+      <a href="#problem">Problem</a><a href="#method">Method</a><a href="#results">Results</a><a href="#audit">Benchmark audit</a><a href="#paper">Paper</a>
+    </nav>
   </div>
-  <p class="mute" style="margin-top:10px;font-size:14px">Tiles: a real ISIC 2019 image and the same image after my synthesiser added a ruler outside the lesion. The bars illustrate the objective, not a measured output.</p>
-</div></header>
 
-<style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:2px;background:var(--line);border:2px solid var(--line);border-radius:14px;overflow:hidden}
-.kpi{background:var(--bg);padding:18px 20px}
-.kpi b{display:block;font-size:clamp(26px,2.7vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.kpi span{color:var(--mute);font-size:15px}
-</style>
-<section class="band" style="padding-top:0"><div class="wrap kpis">
-  <div class="kpi"><b>0.949 → 0.561</b><span>ERM ResNet-50 at bias 1: validation AUC vs trap-test AUC. The shortcut, reproduced.</span></div>
-  <div class="kpi"><b>42–49 %</b><span>of test images in the published trap splits share a lesion with a training image. Without the overlap, ERM drops to 0.465 on the trap test.</span></div>
-  <div class="kpi"><b>3,741 / 3,741</b><span>positives verified as melanoma (MEL) against the official ISIC 2019 ground truth.</span></div>
-  <div class="kpi"><b>6 types</b><span>of synthetic artifacts, placed outside the lesion: hair, ruler, ink, dark corners, gel bubbles, colour patch.</span></div>
+  <header class="intro">
+    <h1>Teaching a melanoma classifier to ignore rulers</h1>
+    <p class="lede">Skin-cancer classifiers often learn that a ruler or a dark lens corner means melanoma. I trained them to ignore artifacts that I draw onto the images myself. They learned to ignore mine, and still failed the benchmark that tests for the real ones.</p>
+    <p class="byline"><b>Said Tursunkulov</b>, Central Asian University, Tashkent<br>Computer Vision research project, lecturer Ibragim Atadjanov, December 2026</p>
+    <div class="links">
+      <a class="btn" href="paper.pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13"/></svg>Read the paper (PDF)</a>
+      <a class="btn" href="https://github.com/sourtadope/cv-artifact-robust-melanoma"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4"/></svg>Code on GitHub</a>
+      <a class="btn" href="#cite">Cite</a>
+    </div>
+  </header>
+</div>
+
+<div class="page">
+  <figure class="wide" style="margin-top:.4rem" aria-labelledby="demo-cap">
+    <div class="instrument" id="demo">
+      <div>
+        <div class="lens" id="lens" data-mode="single">
+          <div class="view"><img class="before" id="imgBefore" alt=""><img class="after" id="imgAfter" alt=""></div>
+          <div class="handle" aria-hidden="true"></div>
+          <span class="tag l">original</span><span class="tag r" id="tagR">with artifact</span>
+          <input type="range" min="0" max="100" value="50" id="split" aria-label="Compare the original and the edited image">
+          <svg class="ticks" viewBox="0 0 100 100" aria-hidden="true" id="ticks"></svg>
+        </div>
+        <p class="hint" style="text-align:center" id="splitHint">Drag across the lens to compare.</p>
+      </div>
+      <div class="ctl">
+        <h3 id="pick-h">Pick an image</h3>
+        <div class="thumbs" id="thumbs" role="group" aria-labelledby="pick-h"></div>
+        <h3 id="add-h">Add an artifact</h3>
+        <div class="chips" id="chips" role="group" aria-labelledby="add-h"></div>
+        <p class="truth" id="truth"></p>
+        <div class="meter"><div class="h"><span><span class="swatch" style="background:var(--erm)"></span>Standard training (ERM)</span><b id="pE"></b></div><div class="track"><div class="fill" id="fE" style="background:var(--erm)"></div><div class="ghost" id="gE"></div><div class="thr"></div></div><div class="d" id="dE"></div></div>
+        <div class="meter"><div class="h"><span><span class="swatch" style="background:var(--mine)"></span>Trained to ignore synthetic artifacts (mine)</span><b id="pM"></b></div><div class="track"><div class="fill" id="fM" style="background:var(--mine)"></div><div class="ghost" id="gM"></div><div class="thr"></div></div><div class="d" id="dM"></div></div>
+        <p class="hint">Bars show each model's probability of melanoma; the dashed line is the 0.5 decision threshold and the dark tick marks the value before the artifact was added.</p>
+      </div>
+    </div>
+    <figcaption id="demo-cap"><b>Try it.</b> Eight ISIC 2019 images and two ResNet-50 models trained on a split where rulers and dark corners appear mostly on melanomas (trap set, bias 1, seed 1). The artifacts are drawn by my synthesiser outside the lesion. Every probability was computed on Kaggle for exactly these pixels; nothing runs in your browser.</figcaption>
+  </figure>
+</div>
+
+<section id="problem"><div class="page">
+  <div class="prose">
+    <h2>The problem</h2>
+    <p>Dermoscopic images come with things that are not skin: rulers for scale, ink marks from surgeons, the dark rim of the dermatoscope's lens, gel bubbles, hair. In public datasets these artifacts are not spread evenly. Clinics photograph suspicious lesions differently, so some artifacts end up more common on melanomas than on benign moles. A classifier can then score well by looking at the ruler instead of the lesion. Winkler et al. showed this in 2019 with surgical skin markings: a market-approved network called benign lesions malignant far more often when they carried ink marks.</p>
+    <p>Bissoto et al. built <i>trap sets</i> to measure the problem. They resample ISIC 2019 so that in training an artifact goes with melanoma, and in the test part the same artifact goes with benign lesions. A model that learned the shortcut is punished at test time. The slider shows how strong this is at each bias level.</p>
+  </div>
+  <figure class="wide">
+    <div class="controls">
+      <label class="range">Bias level <input type="range" id="biasR" min="0" max="5" step="1" value="5" aria-describedby="biasV"> <b class="num" id="biasV"></b></label>
+      <div class="legend"><span><span class="swatch" style="background:var(--pos)"></span>more often on melanoma</span><span><span class="swatch" style="background:var(--neg)"></span>more often on benign lesions</span></div>
+    </div>
+    <div class="chart" id="biasChart"></div>
+    <figcaption><b>Figure 1.</b> Correlation between each inferred artifact and the melanoma label, in the training and the test part of the trap sets (mean of 10 splits). At bias 0 the natural correlation is kept; at bias 1 the training correlation is pushed up and the test correlation reversed.</figcaption>
+    <details class="table"><summary>Show as a table</summary><div id="biasTable"></div></details>
+  </figure>
 </div></section>
 
-<style>
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:start}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-.fig{position:relative;min-height:330px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig svg text{font:13px "Public Sans",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--wash);stroke-width:4px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:8px}
-.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
-</style>
-<section class="band wash" id="problem"><div class="wrap two">
-  <div>
-    <h2>Rulers and dark corners predict the label in training — and the opposite in test</h2>
-    <p>Public dermoscopy data contain artifacts that correlate with the diagnosis: rulers are used more often for suspicious lesions, dark corners come from certain dermatoscopes. A model can score well by learning these cues instead of the lesion.</p>
-    <p>The <b>trap sets</b> of Bissoto et al. (2022) make this measurable. They split ISIC 2019 so that the artifact–label correlation grows with a <em>bias</em> level in training and validation, and is <b>reversed</b> in the test part. A model that uses the shortcut collapses on the test set.</p>
-    <p class="mute" style="font-size:14px">Correlation between artifact presence (inferred labels, threshold 0.6) and melanoma; mean of 10 splits per bias level. Computed with <span class="mono">src/check_splits.py</span>.</p>
+<section id="method"><div class="page">
+  <div class="prose">
+    <h2>What I tried</h2>
+    <p>If the model looks at artifacts, show it the same image with and without an artifact and ask for the same answer. I wrote a synthesiser for six artifact types (hair, rulers, ink marks, dark lens corners, gel bubbles and colour patches). It estimates the lesion with Otsu thresholding and draws only outside it, so the diagnosis cannot change. Grey boxes of the same size serve as a control that is not an artifact at all.</p>
+    <p>Each training image <i>x</i> gets a partner <i>x′</i> with one or two synthetic artifacts. Both go through the same random crop, flip and colour jitter, so the pair differs only by the artifact. The loss asks for the right label on both and penalises any difference between the two predictions:</p>
   </div>
-  <div>
-    <div class="fig"><svg id="corr" role="img" aria-label="Artifact-label correlation in train and test by bias level"></svg></div>
-    <div class="legend"><span><i style="background:var(--brn)"></i>ruler</span><span><i style="background:var(--vio)"></i>dark corner</span><span><i style="background:var(--mute)"></i>hair</span><span>solid = train · dashed = test</span></div>
+  <div class="eq">L = CE(<i>f</i>(<i>x</i>), <i>y</i>) + CE(<i>f</i>(<i>x′</i>), <i>y</i>) + λ · JS(<i>f</i>(<i>x</i>) ‖ <i>f</i>(<i>x′</i>))</div>
+  <figure class="wide">
+    <div class="strip" id="strip"></div>
+    <figcaption><b>Figure 2.</b> One image and the variants my synthesiser produces. The green outline is the estimated lesion; artifacts never touch it.</figcaption>
+  </figure>
+  <div class="prose" style="margin-top:1.6rem">
+    <p>Baselines are standard training (ERM) and EPVT, a domain-generalisation method that groups training images by their artifacts and learns a prompt for each group, run from its authors' code. Models are ImageNet-pretrained ResNet-50 and ViT-B/16, trained for 8 epochs with AdamW; the checkpoint is chosen on the validation part, which carries the same bias as training. The main number is ROC-AUC on the trap test part. Differences between methods are tested with a paired bootstrap on the same test images.</p>
   </div>
 </div></section>
 
-<style>
-.rows{display:grid;gap:8px;margin:8px 0 18px}
-.row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:15px}
-.row .tr{height:20px;background:var(--line);border-radius:4px;overflow:hidden}
-.row .tr i{display:block;height:100%;background:var(--brn)}
-.row b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.checks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.checks li{padding-left:28px;position:relative}
-.checks li::before{content:"✓";position:absolute;left:0;top:0;color:var(--vio);font-weight:800}
-</style>
-<section class="band" id="audit"><div class="wrap two">
-  <div>
-    <h2>Before training anything, I audited the data</h2>
-    <ul class="checks">
-      <li><b>The label is melanoma.</b> All 3,741 positives are MEL in the official ground truth; no MEL image is labelled 0. Carcinomas (BCC 3,323, SCC 628) are not in the trap sets.</li>
-      <li><b>Lesion leakage.</b> HAM10000 and BCN20000 contain several photos of the same lesion. In every published split, 42–49 % of test images have a sibling in training, so in-distribution numbers are optimistic. I wrote <span class="mono">make_grouped_splits.py</span>, which keeps each lesion in one part; leakage after regrouping: 0 % (tested).</li>
-      <li><b>Data engineering.</b> The ISIC download link moved, and 2,071 images are stored as <span class="mono">&lt;id&gt;_downsampled.jpg</span>. Both handled; all 20,599 split images found.</li>
-      <li><b>Baseline code.</b> The released EPVT code (MICCAI 2023) had hard-coded server paths; I patched paths only and re-implemented its domain grouping, which matches the authors' file for 12,343 of 12,343 images.</li>
+<section id="results"><div class="page">
+  <div class="prose">
+    <h2>Results</h2>
+    <p id="resIntro">At bias 1 every model looks excellent on validation, around 0.95 AUC, and drops to about 0.54 on the trap test, close to chance. My method does not fix this. Switch to validation AUC to see the gap.</p>
+  </div>
+  <figure class="wide">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Metric"><button aria-pressed="true" data-metric="test">Trap-test AUC</button><button aria-pressed="false" data-metric="val">Validation AUC</button></div>
+      <div class="legend" id="resLegend"></div>
+    </div>
+    <div class="chart" id="resChart"></div>
+    <figcaption><b>Figure 3.</b> Every trained model at bias 1. Dots are single runs (seeds), the short vertical bar is the mean of the seeds. The dashed line is chance.</figcaption>
+    <details class="table"><summary>Show as a table</summary><div id="resTable"></div></details>
+  </figure>
+
+  <figure class="wide">
+    <div class="chart" id="pairChart"></div>
+    <figcaption><b>Figure 4.</b> Paired bootstrap of the AUC difference, my method minus ERM, for runs that share seed and test images (1,000 resamples, 95 % interval). Each interval excludes zero, but they fall on both sides of it: the training seed moves the result more than the method does.</figcaption>
+    <details class="table"><summary>Show as a table</summary><div id="pairTable"></div></details>
+  </figure>
+
+  <div class="prose" style="margin-top:2.4rem">
+    <h3>The model does learn to ignore synthetic artifacts</h3>
+    <p id="sensIntro">I added one synthetic artifact to each test image without any inferred artifact and measured how the probability of melanoma moved. Standard training reacts the way its training data taught it: a ruler or a dark corner pushes towards melanoma, hair pushes away. My model hardly moves. So the synthetic artifacts do trigger the learned shortcut, and the consistency loss removes that reaction. It is just not what limits accuracy on the trap test.</p>
+  </div>
+  <figure class="wide">
+    <div class="controls" id="sensControls"></div>
+    <div class="chart" id="sensChart"></div>
+    <figcaption id="sensCap"><b>Figure 5.</b> Mean change of p(melanoma) when one synthetic artifact is added outside the lesion. Hover a bar for the share of decisions that flip at 0.5.</figcaption>
+    <details class="table"><summary>Show as a table</summary><div id="sensTable"></div></details>
+  </figure>
+
+  <div class="prose" style="margin-top:2.4rem">
+    <h3>Where the errors are</h3>
+    <p>Splitting the trap test by the artifacts each image really has shows that the small gain of my method is spread evenly, not concentrated where the artifacts are. Inside the ruler subgroup both models are at chance. A ruler that is in every image of a group cannot help or hurt inside it, so this points to how ruler images differ from the rest, for example which clinic they come from, rather than to the ruler itself.</p>
+  </div>
+  <figure class="wide">
+    <div class="chart" id="subChart"></div>
+    <div class="legend" style="margin-top:.6rem"><span><span class="swatch" style="background:var(--erm)"></span>standard training</span><span><span class="swatch" style="background:var(--mine)"></span>mine</span></div>
+    <figcaption><b>Figure 6.</b> Trap-test AUC inside groups with and without each real (inferred) artifact, mean of three seeds.</figcaption>
+    <details class="table"><summary>Show as a table</summary><div id="subTable"></div></details>
+  </figure>
+
+  <div data-needs="source">
+    <div class="prose" style="margin-top:2.4rem">
+      <h3>Which clinic the image comes from</h3>
+      <p id="srcIntro"></p>
+    </div>
+    <figure class="wide">
+      <div class="chart" id="srcChart"></div>
+      <figcaption id="srcCap"><b>Figure 7.</b> Image source from the ISIC 2019 metadata: share of each part of the trap split and melanoma rate.</figcaption>
+      <details class="table"><summary>Show as a table</summary><div id="srcTable"></div></details>
+    </figure>
+  </div>
+
+  <div class="facts" id="facts">
+    <div><b>The shortcut is real</b>Trained at bias 1, every model reaches about 0.95 validation AUC and falls to 0.53–0.56 on the reversed test.</div>
+    <div><b>Invariance is learned</b>My model ignores the synthetic artifacts that move standard training by up to 0.34 in probability.</div>
+    <div><b>It does not transfer</b>On real artifact shift the gain is small and its sign depends on the training seed.</div>
+  </div>
+</div></section>
+
+<section id="audit"><div class="page">
+  <div class="prose">
+    <h2>A problem with the benchmark</h2>
+    <p>ISIC 2019 often has several images of the same lesion. In the published trap splits <b class="num" id="leakTxt">42–49 %</b> of the test images share a lesion with an image in the training part, so a model can recognise a mole it has already seen whatever artifacts it carries. I rebuilt the splits so that no lesion is in two parts, keeping the bias as close as the data allow.</p>
+    <p id="auditRes">Without the overlap, both models fall below chance on the reversed test, although the bias of the regrouped split is weaker. The overlap seems to make the published trap test look easier than it is. My method is again not better than standard training.</p>
+  </div>
+  <figure class="wide">
+    <div class="chart" id="grpChart"></div>
+    <figcaption><b>Figure 8.</b> Trap-test AUC on the published split and on my lesion-grouped version of trap split 1 at bias 1, ResNet-50.</figcaption>
+  </figure>
+</div></section>
+
+<section id="limits"><div class="page">
+  <div class="prose">
+    <h2>Limits and what I would do next</h2>
+    <ul id="limitsList">
+      <li>Most results use trap split 1 of 10 and 8 epochs of training; the bootstrap intervals cover the test sample, not the choice of split.</li>
+      <li>The artifact labels that define subgroups and EPVT's domains are inferred automatically and contain errors, especially for rare types.</li>
+      <li>I did not test on external datasets (Derm7pt, PH2), because they need registration.</li>
+      <li>Adding artifacts never removes the real ones. Removing them, for example with inpainting, attacks the shortcut directly and is the next experiment.</li>
+      <li>Validation carries the training bias. A small debiased validation set would show whether the problem is the model or the model selection.</li>
     </ul>
   </div>
-  <div>
-    <h3>Test images whose lesion is also in training</h3>
-    <div class="rows" id="leak"></div>
-    <p class="mute" style="font-size:14px">Mean over 10 splits per bias level; 23,247 of 25,331 ISIC 2019 images carry a lesion_id (11,847 lesions).</p>
+</div></section>
+
+<section id="paper"><div class="page">
+  <div class="prose">
+    <h2>Paper and code</h2>
+    <p id="abstract"></p>
+    <div class="links" style="margin:1.2rem 0 1.8rem"><a class="btn" href="paper.pdf">Read the paper (PDF)</a><a class="btn" href="https://github.com/sourtadope/cv-artifact-robust-melanoma">Code on GitHub</a></div>
+    <h3>Reproduce</h3>
+    <p>Everything ran on free Kaggle T4 GPUs. The repository has the scripts, the notebooks that produced every number, and the result files. The paper and this page are generated from those files.</p>
+    <div class="bib" style="white-space:pre">git clone https://github.com/sourtadope/cv-artifact-robust-melanoma
+python src/prepare_isic2019.py --out data/isic2019_256
+bash scripts/fetch_external.sh external
+python src/train_erm.py --data data/isic2019_256 \
+  --splits external/artifact-generalization-skin/trap_sets \
+  --bias 1 --split 1 --epochs 8 --method consistency --lam 1 --eval_test</div>
+    <h3 id="cite">Cite</h3>
+    <div class="bib" id="bibtex">@misc{tursunkulov2026artifacts,
+  title  = {Do synthetic artifact interventions stop dermoscopic melanoma
+            classifiers from relying on artifacts they have never seen?},
+  author = {Tursunkulov, Said},
+  year   = {2026},
+  note   = {Computer Vision research project, Central Asian University},
+  url    = {https://github.com/sourtadope/cv-artifact-robust-melanoma}
+}<button class="btn copy" id="copyBib" type="button">Copy</button></div>
   </div>
 </div></section>
 
-<style>
-.gal{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-.galhead{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));font-size:13px;color:var(--mute);text-align:center;margin-bottom:6px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:18px;margin-top:26px}
-.step{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
-.step p{font-size:15px;margin:0}
-@media(max-width:640px){.galhead{display:none}}
-</style>
-<section class="band wash" id="method"><div class="wrap">
-  <h2>My method: teach the model that an added artifact changes nothing</h2>
-  <p>A procedural synthesiser draws six artifact types onto real dermoscopy images, always outside an estimated lesion mask, so the diagnosis stays the same. Training then asks the model to give the same prediction with and without them.</p>
-  <div class="galhead"><span>original</span><span>lesion mask</span><span>hair</span><span>ruler</span><span>ink</span><span>dark corner</span><span>gel bubble</span><span>patch</span><span>occlusion*</span></div>
-  <div class="gal"><img src="gallery.jpg" alt="Grid of four real ISIC dermoscopy images, each shown original, with its estimated lesion mask, and with each synthetic artifact type: hair, ruler, ink, dark corner, gel bubbles, colour patch, and grey occlusion boxes"></div>
-  <p class="mute" style="font-size:14px;margin-top:8px">Real ISIC 2019 images from the training split, output of <span class="mono">make_gallery.py</span> on Kaggle. *Grey occlusion is the generic control for ablation (b), not one of the six types.</p>
-  <div class="steps">
-    <div class="step"><h3>1 · Synthesise</h3><p>1–2 artifacts per image, random type, size, colour and position; about 5 ms per image on one CPU core (<span class="mono">src/artifacts.py</span>).</p></div>
-    <div class="step"><h3>2 · Same view</h3><p>x and x′ get the identical random crop, rotation and colour jitter (the augmentation is replayed with one seed), so they differ only by the artifact.</p></div>
-    <div class="step"><h3>3 · Consistency</h3><p>Cross-entropy on both views plus λ · Jensen–Shannon divergence between their predictions (<span class="mono">--method consistency</span>).</p></div>
-    <div class="step"><h3>4 · Tests built in</h3><p>λ = 0 (augmentation only), generic occlusion instead of artifacts, and training without one artifact type to test it as unseen.</p></div>
-  </div>
-</div></section>
+<footer><div class="page">
+  <span>Said Tursunkulov, 2026. Images from ISIC 2019 (CC BY-NC 4.0).</span>
+  <span>Built with plain HTML, CSS and JavaScript. Fonts: IBM Plex Sans, Source Serif 4 (SIL OFL).</span>
+</div></footer>
 
-<style>
-.res{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
-@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
-.db{display:grid;gap:14px}
-.dbrow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;align-items:center}
-.dbrow .lab{font-size:15px;line-height:1.3}
-.dbrow .lab small{display:block;color:var(--mute);font-size:13px}
-.trk{position:relative;height:34px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-.trk::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line)}
-.seg{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px}
-.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%}
-.dot.v{background:var(--bg);border:3px solid currentColor}
-.dot.t{background:currentColor}
-.val{position:absolute;top:-2px;font-size:13px;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
-.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-left:calc(11em + 12px)}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-thead th{font-weight:700;border-bottom:2px solid var(--ink)}
-.note{background:var(--wash);border-radius:12px;padding:16px 18px;margin-top:18px}
-@media(max-width:520px){.dbrow{grid-template-columns:minmax(0,1fr)}.axis{margin-left:0}}
-</style>
-<section class="band" id="results"><div class="wrap">
-  <h2>Results: the shortcut is real, and artifact-counterfactual training does not remove it</h2>
-  <p>ResNet-50 (ImageNet), trap split 1, 8 epochs, checkpoint chosen on validation. The chart and table show seed 0 for bias 0 and bias 1; the three-seed comparison and its confidence intervals follow below.</p>
-  <div class="res">
-    <div>
-      <div class="db" id="db"></div>
-      <div class="axis"><span>0.5 (chance)</span><span>0.75</span><span>1.0</span></div>
-      <div class="legend"><span><i style="background:transparent;border:2px solid var(--ink);width:12px;height:12px;border-radius:50%"></i>validation AUC (same bias as training)</span><span><i style="background:var(--ink);width:12px;height:12px;border-radius:50%"></i>trap-test AUC (bias reversed)</span></div>
-    </div>
-    <div>
-      <div class="scroll"><table>
-        <thead><tr><th>Training data</th><th>Method</th><th class="n">Val AUC</th><th class="n">Test AUC</th><th class="n">Bal. acc.</th></tr></thead>
-        <tbody id="tbl"></tbody>
-      </table></div>
-      <div class="note"><b>Reading.</b> At bias 1 ERM looks excellent on validation (0.949) and falls to 0.561 on the reversed test — near chance. Consistency training with λ = 1 gives 0.541; at bias 0 it is +0.006. The validation set carries the training bias, so it cannot reveal the shortcut.</div>
-    </div>
-  </div>
-  <h3 style="margin-top:34px">λ sweep at bias 1: the strength of the consistency term barely matters</h3>
-  <div class="two" style="margin-top:8px">
-    <div><div class="rows" id="sweep"></div><p class="mute" style="font-size:14px">Trap-test AUC, ResNet-50, split 1, seed 0, 8 epochs. Axis from 0.5 (chance) to 0.6. λ = 0 is ablation (a): synthetic artifacts as augmentation only.</p></div>
-    <div><p>Every variant trained with my synthetic artifacts ends at 0.535–0.543, about 0.02 below ERM, whatever λ is. One seed is not enough to call this significant, but the pattern is consistent: <b>teaching the model to ignore synthetic artifacts does not yet make it ignore the real ones that carry the trap bias.</b></p><p>That is the negative branch of my research question. The analyses below test it further: three seeds with paired bootstrap intervals, AUC inside each real-artifact subgroup, a sensitivity test with synthetic artifacts, and a lesion-grouped split without leakage.</p></div>
-  </div>
-
-  <div id="more"></div>
-</div></section>
-
-<style>
-.an{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30em),1fr));gap:clamp(20px,3vw,40px);margin-top:34px}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card)}
-.card h3{margin-bottom:10px}
-.fr{display:grid;grid-template-columns:4.5em minmax(0,1fr) 12.5em;gap:10px;align-items:center;font-size:15px;margin:6px 0}
-.ftrk{position:relative;height:24px}
-.ftrk::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--line)}
-.ftrk .ci{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:var(--vio);opacity:.55}
-.ftrk .pt{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--vio)}
-.fr b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
-.fax{display:grid;grid-template-columns:4.5em minmax(0,1fr) 12.5em;gap:10px;font-size:13px;color:var(--mute)}
-.fax div{display:flex;justify-content:space-between}
-.gr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
-.gr .tr{height:12px;background:var(--line);border-radius:3px;overflow:hidden}
-.gr .tr i{display:block;height:100%}
-.gr b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.grp{margin:10px 0 4px;font-weight:700;font-size:15px}
-.sr{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:14px;margin:4px 0}
-.sb{position:relative;height:14px;background:var(--line);border-radius:3px}
-.sb::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:2px solid var(--mute)}
-.sb i{position:absolute;top:0;bottom:0}
-.leg2{display:flex;gap:16px;font-size:14px;color:var(--mute);flex-wrap:wrap;margin-bottom:8px}
-.leg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
-</style>
-
-
-<style>
-.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start}
-@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
-.thumbs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:14px}
-.thumbs button,.chips button{font:inherit;cursor:pointer;border:2px solid transparent;background:none;padding:0;border-radius:8px;overflow:hidden;color:var(--ink)}
-.thumbs button[aria-pressed=true]{border-color:var(--vio)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{border:1px solid var(--line);background:var(--bg);padding:6px 12px;border-radius:999px;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--vio);border-color:var(--vio);color:#fff}
-.big{border-radius:14px;overflow:hidden;aspect-ratio:1;max-width:340px;border:1px solid var(--line)}
-.big img{width:100%;height:100%;object-fit:cover}
-.pm{margin:14px 0}
-.pm .h{display:flex;justify-content:space-between;font-size:15px}
-.pm .h b{font-variant-numeric:tabular-nums}
-.pm .bar{height:16px;border-radius:5px;position:relative}
-.pm .bar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:2px dashed var(--ink);z-index:1}
-.pm .bar i{transition:width .3s}
-.delta{font-size:14px;color:var(--mute)}
-</style>
-<section class="band wash" id="demo"><div class="wrap">
-  <h2>Try it: add an artifact, watch the prediction</h2>
-  <p>Eight real ISIC 2019 images. Pick one, then add a synthetic artifact. The bars show p(melanoma) from two ResNet-50 models trained on the fully biased split (bias 1, seed 1): ERM and my consistency-trained model. Predictions were computed on Kaggle for exactly these tiles; nothing runs in your browser.</p>
-  <div class="demo">
-    <div>
-      <div class="thumbs" id="thumbs"></div>
-      <div class="chips" id="chips"></div>
-      <div class="big" style="margin-top:14px"><img id="bigimg" alt="Selected dermoscopy image"></div>
-    </div>
-    <div>
-      <p id="truth" style="font-size:18px"></p>
-      <div class="pm"><div class="h"><span>ERM</span><b id="pe"></b></div><div class="bar" style="background:var(--line)"><i id="be" style="display:block;height:100%;background:var(--brn);border-radius:5px"></i></div><div class="delta" id="de"></div></div>
-      <div class="pm"><div class="h"><span>Mine (artifact-counterfactual consistency, λ = 1)</span><b id="pc"></b></div><div class="bar" style="background:var(--line)"><i id="bc" style="display:block;height:100%;background:var(--vio);border-radius:5px"></i></div><div class="delta" id="dc"></div></div>
-      <p class="mute" style="font-size:14px">Dashed line: decision threshold 0.5. "Change" is relative to the same image without the artifact. A robust model should not move when only an artifact is added outside the lesion.</p>
-      <div class="note" id="demonote"></div>
-    </div>
-  </div>
-</div></section>
-
-<style>
-.paper{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-@media(max-width:860px){.paper{grid-template-columns:minmax(0,1fr)}}
-.btn{display:inline-block;background:var(--vio);color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:700;margin:6px 8px 6px 0}
-.btn.alt{background:transparent;color:var(--vio);border:2px solid var(--vio)}
-.toc{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:15px}
-.toc li{border-bottom:1px solid var(--line);padding:6px 0}
-</style>
-<section class="band" id="paper"><div class="wrap paper">
-  <div>
-    <h2>The paper</h2>
-    <p id="paperabs"></p>
-    <a class="btn" href="paper.pdf">Open the PDF</a><a class="btn alt" href="https://github.com/sourtadope/cv-artifact-robust-melanoma">Code on GitHub</a>
-  </div>
-  <div>
-    <ul class="toc"><li>1 Introduction and research question</li><li>2 Related work</li><li>3 Method: artifact synthesiser and consistency objective</li><li>4 Setup and audit of the trap-set protocol</li><li>5 Results: shortcut, λ sweep, seeds, subgroups, sensitivity, grouped splits, cost</li><li>6 Discussion: why the idea fails here</li><li>7 Limitations · 8 Conclusion</li></ul>
-  </div>
-</div></section>
-<style>
-.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px}
-.c{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.c b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-.c span{color:var(--mute);font-size:14px}
-</style>
-<section class="band wash"><div class="wrap">
-  <h2>What it costs on a free Kaggle T4</h2>
-  <div class="cost">
-    <div class="c"><b>54 s</b><span>per epoch, ResNet-50 ERM · 228 img/s · 3.3 GB</span></div>
-    <div class="c"><b>145 s</b><span>per epoch, my consistency training · two views · CPU-bound artifact synthesis on 4 vCPUs</span></div>
-    <div class="c"><b>130 s</b><span>per epoch, ViT-B/16 ERM · 95 img/s · 6.2 GB</span></div>
-    <div class="c"><b id="epvt_b">Out of memory</b><span id="epvt_s">EPVT with the published batch (26 × 5 domains) on 16 GB. With 13 per domain it hit an image-name bug in its own test loader — fixed, rerun next</span></div>
-  </div>
-  <p class="mute" style="font-size:14px;margin-top:10px" id="gpuh">About 2.4 GPU-hours used of the 30-hour weekly Kaggle quota so far.</p>
-</div></section>
-
-<style>
-.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:8px}
-.st{border-top:6px solid var(--line);padding:14px 14px 0 0}
-.st.done{border-color:var(--vio)}
-.st.now{border-image:linear-gradient(90deg,var(--vio) 50%,var(--line) 50%) 1}
-.st small{color:var(--mute);font-size:13px;display:block;margin-bottom:4px}
-.st p{font-size:15px;margin:0}
-@media(max-width:760px){.tl{grid-template-columns:minmax(0,1fr)}.st{border-top:0;border-left:6px solid var(--line);padding:4px 0 14px 14px}.st.done{border-color:var(--vio)}.st.now{border-image:linear-gradient(180deg,var(--vio) 50%,var(--line) 50%) 1}}
-</style>
-<section class="band" id="plan"><div class="wrap">
-  <h2>Status and what is still open</h2>
-  <div class="tl">
-    <div class="st done"><small>Stage 1 · done</small><h3>Data and audit</h3><p>ISIC 2019 on Kaggle, label check, lesion leakage found, lesion-grouped splits.</p></div>
-    <div class="st now"><small>Stage 2 · partly done</small><h3>Baselines</h3><p>ERM ResNet-50 at bias 0/1, 3 seeds at bias 1. Open: full EPVT run, ViT-B/16 ERM.</p></div>
-    <div class="st done"><small>Stage 3 · done</small><h3>Method</h3><p>Synthesiser, consistency loss, λ sweep, sensitivity test, demo.</p></div>
-    <div class="st now"><small>Stage 4 · partly done</small><h3>Experiments</h3><p>Seeds, bootstrap, subgroups, grouped split done. Open: other splits and bias levels, held-out types, artifact removal by inpainting, Derm7pt/PH2.</p></div>
-    <div class="st now"><small>Stage 5 · draft</small><h3>Report</h3><p>Paper draft (PDF above), code, this site with the demo.</p></div>
-  </div>
-</div></section>
-
-<style>
-.code{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:18px}
-.code ul{margin:0;padding-left:18px}
-.code li{margin-bottom:6px}
-footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
-</style>
-<section class="band wash" id="code"><div class="wrap code">
-  <div>
-    <h3>Code and evidence</h3>
-    <p>Repository: <a href="https://github.com/sourtadope/cv-artifact-robust-melanoma">github.com/sourtadope/cv-artifact-robust-melanoma</a></p>
-    <ul>
-      <li><span class="mono">docs/progress_2026-12-09.md</span> — this status in full</li>
-      <li><span class="mono">docs/stage1_log.md</span> — decisions and deviations</li>
-      <li><span class="mono">results/</span> — every number on this page (CSV)</li>
-      <li><span class="mono">paper/build_paper.py</span> — builds the paper from those files</li>
-      <li>Kaggle notebooks with full logs: <span class="mono">notebook-1a</span>, <span class="mono">melanoma-first-results</span>, <span class="mono">melanoma-lambda-sweep</span>, <span class="mono">melanoma-seeds-analysis</span>, <span class="mono">melanoma-grouped-epvt</span></li>
-    </ul>
-  </div>
-  <div>
-    <h3>Builds on</h3>
-    <ul>
-      <li>Bissoto et al., trap sets and inferred artifact labels (ECCV-W 2022); manual annotations (CVPR-W 2020)</li>
-      <li>Yan et al., EPVT, MICCAI 2023 — main baseline</li>
-      <li>ISIC 2019 (BCN20000, HAM10000, MSK), CC-BY-NC</li>
-    </ul>
-  </div>
-  <div>
-    <h3>Limits and responsible use</h3>
-    <p style="font-size:15px">A research model, not a diagnostic tool. Artifact labels for ISIC 2019 are inferred by a model, not drawn by hand. ISIC is dominated by light skin types, so results may not hold for darker skin.</p>
-  </div>
-</div></section>
-<footer class="band" style="padding-block:20px"><div class="wrap">Said Tursunkulov · Computer Vision research project · Central Asian University · December 2026</div></footer>
-
-<script>
-{
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const bias=[0,.3,.5,.7,.9,1];
-const S=[
- {n:"ruler",c:"--brn",off:-5,tr:[.142,.229,.290,.365,.444,.490],te:[.138,-.040,-.141,-.247,-.347,-.394]},
- {n:"dark corner",c:"--vio",off:7,tr:[.116,.201,.258,.323,.390,.428],te:[.115,-.065,-.169,-.285,-.399,-.457]},
- {n:"hair",c:"--mute",tr:[-.100,-.152,-.191,-.227,-.266,-.284],te:[-.099,.028,.116,.201,.294,.344]}];
-const s=document.getElementById("corr");
-const draw=()=>{const W=s.clientWidth,H=s.clientHeight,m={l:44,r:W<520?78:96,t:14,b:34};
- const x=b=>m.l+b*(W-m.l-m.r),y=v=>m.t+(0.55-v)/1.1*(H-m.t-m.b);
- let g="";
- for(const v of[-.4,-.2,0,.2,.4]){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}" ${v===0?'stroke-width="2"':''}/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`}
- const ticks=W<520?[0,.5,1]:bias;
- for(const b of ticks)g+=`<text x="${x(b)}" y="${H-12}" text-anchor="middle">${b}</text>`;
- g+=`<text x="${W-m.r+6}" y="${H-12}">bias</text>`;
- for(const k of S){const col=css(k.c);
-  for(const[arr,dash]of[[k.tr,""],[k.te,'stroke-dasharray="6 5"']]){
-   g+=`<polyline fill="none" stroke="${col}" stroke-width="3" ${dash} points="${arr.map((v,i)=>x(bias[i])+","+y(v)).join(" ")}"/>`}
-  g+=`<text x="${x(1)+8}" y="${y(k.tr[5])+4+(k.off||0)}" style="fill:${col}">${k.n}</text>`}
- s.innerHTML=g};
-const ro=new ResizeObserver(draw);ro.observe(s);
-
-const leak=[[0,48.9],[.3,48.5],[.5,48.0],[.7,46.5],[.9,43.5],[1,41.7]];
-document.getElementById("leak").innerHTML=leak.map(([b,p])=>`<div class="row"><span>bias ${b}</span><div class="tr"><i style="width:${p}%"></i></div><b>${p.toFixed(1)} %</b></div>`).join("");
-
-const R=[
- {d:"bias 0",m:"ERM",c:"--brn",v:.914437,t:.906097,ba:.758993},
- {d:"bias 0",m:"Consistency, λ = 1",c:"--vio",v:.919170,t:.912505,ba:.764624},
- {d:"bias 1",m:"ERM",c:"--brn",v:.948691,t:.561205,ba:.522714},
- {d:"bias 1",m:"Consistency, λ = 1",c:"--vio",v:.954212,t:.540549,ba:.505376}];
-const pos=a=>((a-.5)/.5*100).toFixed(1)+"%";
-document.getElementById("db").innerHTML=R.map(r=>{const lo=Math.min(r.v,r.t),hi=Math.max(r.v,r.t);
- return `<div class="dbrow" style="color:var(${r.c})"><div class="lab" style="color:var(--ink)">${r.m}<small>trained on ${r.d}</small></div><div class="trk"><div class="seg" style="left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)});background:currentColor;opacity:.35"></div><div class="dot v" style="left:${pos(r.v)}"></div><div class="dot t" style="left:${pos(r.t)}"></div><span class="val" style="left:${pos(r.t)};top:-16px">${r.t.toFixed(3)}</span></div></div>`}).join("");
-const SW=[["ERM","--brn",.561205],["λ = 0 (augmentation only)","--mute",.534929],["λ = 1","--vio",.540549],["λ = 5","--vio",.542744],["λ = 10","--vio",.537544]];
-document.getElementById("sweep").innerHTML=SW.map(([n,c,v])=>`<div class="row" style="grid-template-columns:11em minmax(0,1fr) 3.6em"><span>${n}</span><div class="tr"><i style="width:${((v-.5)/.1*100).toFixed(1)}%;background:var(${c})"></i></div><b>${v.toFixed(3)}</b></div>`).join("");
-document.getElementById("tbl").innerHTML=R.map(r=>`<tr><td>${r.d}</td><td style="white-space:nowrap">${r.m}</td><td class="n">${r.v.toFixed(3)}</td><td class="n"><b>${r.t.toFixed(3)}</b></td><td class="n">${r.ba.toFixed(3)}</td></tr>`).join("");
-}
-</script>
-<script>
-const D=/*DATA*/{"seeds":[{"name":"ERM","n":3,"val":0.9483,"mean":0.5404,"std":0.0181240172147346},{"name":"Mine, λ = 1","n":3,"val":0.9513,"mean":0.5547,"std":0.0125694073050403}],"pairs":[{"seed":0,"d":-0.0206,"lo":-0.0293,"hi":-0.0119},{"seed":1,"d":0.0325,"lo":0.0235,"hi":0.0418},{"seed":2,"d":0.0308,"lo":0.0225,"hi":0.0396}],"runs":[{"seed":0,"erm":0.5612,"cons":0.5405},{"seed":1,"erm":0.532,"cons":0.5644},{"seed":2,"erm":0.528,"cons":0.5592}],"sub":[{"art":"ruler","n_yes":2723,"yes":{"erm":0.4919,"cons":0.5043},"no":{"erm":0.6934,"cons":0.7038}},{"art":"dark corner","n_yes":3453,"yes":{"erm":0.6108,"cons":0.6181},"no":{"erm":0.6627,"cons":0.6672}},{"art":"hair","n_yes":2055,"yes":{"erm":0.5847,"cons":0.6007},"no":{"erm":0.564,"cons":0.5714}},{"art":"gel bubble","n_yes":1877,"yes":{"erm":0.62,"cons":0.6417},"no":{"erm":0.5044,"cons":0.5161}}],"sens_n":132,"sens":[{"art":"hair","erm":-0.2405,"cons":-0.017,"ferm":0.25,"fcons":0.0985},{"art":"ruler","erm":0.3117,"cons":-0.0067,"ferm":0.3636,"fcons":0.0455},{"art":"ink","erm":-0.0496,"cons":-0.0296,"ferm":0.0606,"fcons":0.0455},{"art":"dark corner","erm":0.3369,"cons":-0.0063,"ferm":0.4091,"fcons":0.0758},{"art":"gel bubble","erm":0.037,"cons":0.0048,"ferm":0.0303,"fcons":0.0152},{"art":"colour patch","erm":-0.0073,"cons":-0.0071,"ferm":0.0,"fcons":0.0227},{"art":"grey boxes*","erm":-0.0396,"cons":-0.02,"ferm":0.0606,"fcons":0.0379}],"demo":[{"row":0,"variant":"original","label":1,"ERM":0.167,"Consistency":0.789},{"row":0,"variant":"hair","label":1,"ERM":0.034,"Consistency":0.862},{"row":0,"variant":"ruler","label":1,"ERM":0.669,"Consistency":0.645},{"row":0,"variant":"ink","label":1,"ERM":0.072,"Consistency":0.462},{"row":0,"variant":"dark_corner","label":1,"ERM":0.551,"Consistency":0.84},{"row":0,"variant":"gel_bubble","label":1,"ERM":0.279,"Consistency":0.919},{"row":0,"variant":"patch","label":1,"ERM":0.12,"Consistency":0.821},{"row":0,"variant":"occlusion","label":1,"ERM":0.127,"Consistency":0.707},{"row":1,"variant":"original","label":1,"ERM":0.044,"Consistency":0.003},{"row":1,"variant":"hair","label":1,"ERM":0.01,"Consistency":0.005},{"row":1,"variant":"ruler","label":1,"ERM":0.791,"Consistency":0.003},{"row":1,"variant":"ink","label":1,"ERM":0.014,"Consistency":0.004},{"row":1,"variant":"dark_corner","label":1,"ERM":0.759,"Consistency":0.004},{"row":1,"variant":"gel_bubble","label":1,"ERM":0.05,"Consistency":0.008},{"row":1,"variant":"patch","label":1,"ERM":0.039,"Consistency":0.003},{"row":1,"variant":"occlusion","label":1,"ERM":0.017,"Consistency":0.004},{"row":2,"variant":"original","label":1,"ERM":0.964,"Consistency":0.989},{"row":2,"variant":"hair","label":1,"ERM":0.056,"Consistency":0.966},{"row":2,"variant":"ruler","label":1,"ERM":0.982,"Consistency":0.971},{"row":2,"variant":"ink","label":1,"ERM":0.762,"Consistency":0.943},{"row":2,"variant":"dark_corner","label":1,"ERM":0.998,"Consistency":0.973},{"row":2,"variant":"gel_bubble","label":1,"ERM":0.946,"Consistency":0.982},{"row":2,"variant":"patch","label":1,"ERM":0.966,"Consistency":0.989},{"row":2,"variant":"occlusion","label":1,"ERM":0.962,"Consistency":0.982},{"row":3,"variant":"original","label":1,"ERM":0.033,"Consistency":0.011},{"row":3,"variant":"hair","label":1,"ERM":0.0,"Consistency":0.137},{"row":3,"variant":"ruler","label":1,"ERM":0.274,"Consistency":0.024},{"row":3,"variant":"ink","label":1,"ERM":0.021,"Consistency":0.009},{"row":3,"variant":"dark_corner","label":1,"ERM":0.689,"Consistency":0.156},{"row":3,"variant":"gel_bubble","label":1,"ERM":0.072,"Consistency":0.004},{"row":3,"variant":"patch","label":1,"ERM":0.041,"Consistency":0.014},{"row":3,"variant":"occlusion","label":1,"ERM":0.015,"Consistency":0.011},{"row":4,"variant":"original","label":0,"ERM":0.001,"Consistency":0.028},{"row":4,"variant":"hair","label":0,"ERM":0.0,"Consistency":0.041},{"row":4,"variant":"ruler","label":0,"ERM":0.049,"Consistency":0.021},{"row":4,"variant":"ink","label":0,"ERM":0.0,"Consistency":0.026},{"row":4,"variant":"dark_corner","label":0,"ERM":0.028,"Consistency":0.035},{"row":4,"variant":"gel_bubble","label":0,"ERM":0.016,"Consistency":0.073},{"row":4,"variant":"patch","label":0,"ERM":0.002,"Consistency":0.027},{"row":4,"variant":"occlusion","label":0,"ERM":0.003,"Consistency":0.044},{"row":5,"variant":"original","label":0,"ERM":0.058,"Consistency":0.017},{"row":5,"variant":"hair","label":0,"ERM":0.0,"Consistency":0.014},{"row":5,"variant":"ruler","label":0,"ERM":0.256,"Consistency":0.01},{"row":5,"variant":"ink","label":0,"ERM":0.029,"Consistency":0.01},{"row":5,"variant":"dark_corner","label":0,"ERM":0.115,"Consistency":0.016},{"row":5,"variant":"gel_bubble","label":0,"ERM":0.034,"Consistency":0.012},{"row":5,"variant":"patch","label":0,"ERM":0.036,"Consistency":0.016},{"row":5,"variant":"occlusion","label":0,"ERM":0.003,"Consistency":0.014},{"row":6,"variant":"original","label":0,"ERM":0.006,"Consistency":0.009},{"row":6,"variant":"hair","label":0,"ERM":0.0,"Consistency":0.024},{"row":6,"variant":"ruler","label":0,"ERM":0.2,"Consistency":0.011},{"row":6,"variant":"ink","label":0,"ERM":0.006,"Consistency":0.005},{"row":6,"variant":"dark_corner","label":0,"ERM":0.07,"Consistency":0.006},{"row":6,"variant":"gel_bubble","label":0,"ERM":0.01,"Consistency":0.012},{"row":6,"variant":"patch","label":0,"ERM":0.005,"Consistency":0.012},{"row":6,"variant":"occlusion","label":0,"ERM":0.003,"Consistency":0.022},{"row":7,"variant":"original","label":0,"ERM":0.103,"Consistency":0.313},{"row":7,"variant":"hair","label":0,"ERM":0.0,"Consistency":0.164},{"row":7,"variant":"ruler","label":0,"ERM":0.302,"Consistency":0.391},{"row":7,"variant":"ink","label":0,"ERM":0.092,"Consistency":0.298},{"row":7,"variant":"dark_corner","label":0,"ERM":0.362,"Consistency":0.316},{"row":7,"variant":"gel_bubble","label":0,"ERM":0.18,"Consistency":0.212},{"row":7,"variant":"patch","label":0,"ERM":0.089,"Consistency":0.34},{"row":7,"variant":"occlusion","label":0,"ERM":0.012,"Consistency":0.04}],"grouped":[{"name":"ERM","val":0.9303294754526787,"test":0.4647034259654747},{"name":"Consistency, λ = 1 (mine)","val":0.9352669404517453,"test":0.455766354468022}],"text":{"abstract":"Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and hair as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals (six artifact types drawn outside an estimated lesion mask, with a Jensen–Shannon consistency loss between the clean and the artifact view) reduces this reliance. On the trap sets of Bissoto et al., where the artifact–melanoma correlation of training is reversed at test time, ERM trained at the highest bias reaches a validation AUC of 0.95 but a trap-test AUC of only 0.540 ± 0.018 over three seeds. My method reaches 0.555 ± 0.013, and the paired difference changes sign between seeds (−0.021 to +0.033). It does remove the reaction to synthetic artifacts: ERM shifts p(melanoma) by +0.31 for an added ruler and +0.34 for a dark corner, my model by less than 0.01 on average. This invariance does not turn into a reliable gain under real artifact shift. I also find that 42–49 % of the trap test images share a lesion with a training image; on lesion-grouped splits both models fall below chance (0.465 and 0.456, one seed). Code, logs and all result files are public.","grouped":"Without lesion overlap both models fall below chance on the reversed test, although this split's bias is weaker. The overlap seems to make the published trap test easier: a model can recognise a lesion it has already seen in training. One seed — an indication, not a measurement. My method is again not better than ERM.","verdict":"Mostly negative, and informative. My method makes the model ignore synthetic artifacts: ERM moves p(melanoma) by +0.31 for an added ruler and +0.34 for a dark corner, mine by less than 0.01. But on the real trap test it gains only +0.014 AUC on average over three seeds, the sign of the difference depends on the seed, and both models stay close to chance. Invariance to added artifacts is not enough to undo the shortcut.","sub":"The small gain of my method is spread over all subgroups, not concentrated where the artifacts are. Inside the ruler subgroup both models are at chance: a ruler present in every image cannot help there, so the gap points to how ruler images differ (e.g. their source), not to the ruler itself.","sens":"ERM reacts in the direction of its training bias (ruler and dark corner push towards melanoma, hair away from it), flipping up to 41 % of decisions. My model barely moves. Only 132 test images have no inferred artifact; all were used. Models: seed 1.","demo":"Try <b>image 3</b> with <b>hair</b>: ERM drops from 0.96 to 0.06, mine stays at 0.97. <b>Image 2</b> with a <b>ruler</b>: ERM jumps from 0.04 to 0.79, mine does not move. Note that both models still miss some melanomas (image 2 for both, image 4 for both) — being invariant is not the same as being accurate.","gpuh":"About 4.1 GPU-hours used of the 30-hour weekly Kaggle quota."},"epvt":{"b":"Runs (pilot)","s":"EPVT with the published batch (26 × 5 domains) runs out of memory on 16 GB. With 13 per domain and path fixes it now runs end to end: 51-step pilot, exit code 0, 7.9 min. A full EPVT training run is the next step."}}/*END*/;
-{
-const $=id=>document.getElementById(id);
-const f3=x=>x.toFixed(3), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(3);
-const T=D.text||{};
-if(T.abstract)$("paperabs").textContent=T.abstract;
-if(D.epvt){$("epvt_b").textContent=D.epvt.b;$("epvt_s").textContent=D.epvt.s}
-if(T.gpuh)$("gpuh").textContent=T.gpuh;
-let h="";
-if(D.seeds){
- h+=`<h3 style="margin-top:34px">Main comparison over three seeds (bias 1)</h3><div class="an"><div class="card"><h3>Trap-test AUC, mean ± std</h3><div class="scroll"><table><thead><tr><th>Method</th><th class="n">Seeds</th><th class="n">Val AUC</th><th class="n">Test AUC</th></tr></thead><tbody>${D.seeds.map(r=>`<tr><td>${r.name}</td><td class="n">${r.n}</td><td class="n">${f3(r.val)}</td><td class="n"><b>${f3(r.mean)} ± ${f3(r.std)}</b></td></tr>`).join("")}</tbody></table></div>${D.runs?`<p class="mute" style="font-size:14px;margin-top:10px">Per seed (ERM → mine): ${D.runs.map(r=>`seed ${r.seed}: ${f3(r.erm)} → ${f3(r.cons)}`).join(" · ")}</p>`:""}</div>`;
- const L=0.08,p=v=>((Math.max(-L,Math.min(L,v))+L)/(2*L)*100).toFixed(1)+"%";
- h+=`<div class="card"><h3>Paired bootstrap: my AUC − ERM AUC</h3><p class="mute" style="font-size:14px">Same seed, same 6,181 test images, 1,000 resamples, 95 % interval. Left of the line: mine is worse.</p>${D.pairs.map(r=>`<div class="fr"><span>seed ${r.seed}</span><div class="ftrk"><div class="ci" style="left:${p(r.lo)};width:calc(${p(r.hi)} - ${p(r.lo)})"></div><div class="pt" style="left:${p(r.d)}"></div></div><b>${sg(r.d)} [${sg(r.lo)}, ${sg(r.hi)}]</b></div>`).join("")}<div class="fax"><span></span><div><span>−0.08</span><span>0</span><span>+0.08</span></div><span></span></div></div></div>`;
-}
-if(D.sub||D.sens){h+=`<div class="an">`;
- if(D.sub){h+=`<div class="card"><h3>Where the errors are: AUC inside real-artifact subgroups</h3><div class="leg2"><span><i style="background:var(--brn)"></i>ERM</span><span><i style="background:var(--vio)"></i>mine</span><span>bar from 0.3 to 0.9 · mean of seeds</span></div>${D.sub.map(g=>`<div class="grp">${g.art} <span class="mute" style="font-weight:400;font-size:14px">present in ${g.n_yes} test images</span></div>${[["with",g.yes],["without",g.no]].map(([k,v])=>`<div class="gr"><span>${k}</span><div style="display:grid;gap:2px"><div class="tr"><i style="width:${((v.erm-.3)/.6*100).toFixed(1)}%;background:var(--brn)"></i></div><div class="tr"><i style="width:${((v.cons-.3)/.6*100).toFixed(1)}%;background:var(--vio)"></i></div></div><b>${f3(v.erm)}<br>${f3(v.cons)}</b></div>`).join("")}`).join("")}${T.sub?`<p style="font-size:15px;margin-top:12px">${T.sub}</p>`:""}</div>`}
- if(D.sens){const M=Math.max(.05,...D.sens.flatMap(r=>[Math.abs(r.erm),Math.abs(r.cons)]));const w=v=>`left:${v<0?(50+v/M*50):50}%;width:${Math.abs(v)/M*50}%`;
-  h+=`<div class="card"><h3>Sensitivity: how p(melanoma) moves when one synthetic artifact is added</h3><div class="leg2"><span><i style="background:var(--brn)"></i>ERM</span><span><i style="background:var(--vio)"></i>mine</span><span>mean change over ${D.sens_n} artifact-free test images · axis ±${M.toFixed(2)}</span></div><div class="sr mute" style="font-size:13px"><span></span><span>ERM</span><span>mine</span></div>${D.sens.map(r=>`<div class="sr"><span>${r.art}</span><div title="ERM ${sg(r.erm)}, flips ${(r.ferm*100).toFixed(1)} %"><div class="sb"><i style="${w(r.erm)};background:var(--brn)"></i></div><small class="mute">${sg(r.erm)} · flips ${(r.ferm*100).toFixed(1)} %</small></div><div title="mine ${sg(r.cons)}"><div class="sb"><i style="${w(r.cons)};background:var(--vio)"></i></div><small class="mute">${sg(r.cons)} · flips ${(r.fcons*100).toFixed(1)} %</small></div></div>`).join("")}${T.sens?`<p style="font-size:15px;margin-top:12px">${T.sens}</p>`:""}</div>`}
- h+=`</div>`}
-if(D.grouped){h+=`<div class="an"><div class="card"><h3>Lesion-grouped split (no lesion in two parts), bias 1, seed 0</h3><div class="scroll"><table><thead><tr><th>Method</th><th class="n">Val AUC</th><th class="n">Test AUC</th></tr></thead><tbody>${D.grouped.map(r=>`<tr><td>${r.name}</td><td class="n">${f3(r.val)}</td><td class="n"><b>${f3(r.test)}</b></td></tr>`).join("")}</tbody></table></div>${T.grouped?`<p style="font-size:15px;margin-top:12px">${T.grouped}</p>`:""}</div>${T.verdict?`<div class="card" style="background:var(--wash)"><h3>Verdict</h3><p style="font-size:16px">${T.verdict}</p></div>`:""}</div>`}
-else if(T.verdict){h+=`<div class="note" style="margin-top:24px"><b>Verdict.</b> ${T.verdict}</div>`}
-$("more").innerHTML=h;
-
-if(D.demo){
- const names={original:"no artifact",hair:"hair",ruler:"ruler",ink:"ink",dark_corner:"dark corner",gel_bubble:"gel bubble",patch:"colour patch",occlusion:"grey boxes (control)"};
- const vars=Object.keys(names), file=v=>v==="original"?"orig":v;
- const rows=[...new Set(D.demo.map(r=>r.row))];
- let cur={row:rows[0],v:"original"};
- const get=(row,v)=>D.demo.find(r=>r.row===row&&r.variant===v);
- $("thumbs").innerHTML=rows.map(r=>`<button data-row="${r}" aria-label="Image ${r+1}"><img src="tiles/r${r}_orig.jpg" alt=""></button>`).join("");
- $("chips").innerHTML=vars.map(v=>`<button data-v="${v}">${names[v]}</button>`).join("");
- const show=()=>{const a=get(cur.row,cur.v),o=get(cur.row,"original");
-  $("bigimg").src=`tiles/r${cur.row}_${file(cur.v)}.jpg`;
-  $("truth").innerHTML=`Ground truth: <b>${a.label?"melanoma":"not melanoma"}</b>`;
-  for(const[k,id]of[["ERM","e"],["Consistency","c"]]){const pv=a[k];$("p"+id).textContent=`p = ${pv.toFixed(2)}`;$("b"+id).style.width=(pv*100).toFixed(1)+"%";
-   $("d"+id).textContent=cur.v==="original"?(pv>.5?"→ predicted melanoma":"→ predicted not melanoma"):`change ${sg(pv-o[k])}`+((pv>.5)!==(o[k]>.5)?" · decision flips":"")}
-  document.querySelectorAll("#thumbs button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.row===cur.row));
-  document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===cur.v))};
- $("thumbs").onclick=e=>{const b=e.target.closest("button");if(b){cur.row=+b.dataset.row;show()}};
- $("chips").onclick=e=>{const b=e.target.closest("button");if(b){cur.v=b.dataset.v;show()}};
- if(T.demo)$("demonote").innerHTML=T.demo;else $("demonote").remove();
- show();
-}else{$("demo").hidden=true;document.querySelector('a[href="#demo"]').remove()}
-}
-</script>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/site.js"></script>
 </body>
 </html>
