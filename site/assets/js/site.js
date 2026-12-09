@@ -64,6 +64,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => dr
 
 /* ---------- show only sections whose data exist ---------- */
 document.querySelectorAll("[data-needs]").forEach(n => { if (!D[n.dataset.needs]) n.hidden = true; });
+document.querySelectorAll("[data-needs-sens]").forEach(n => { if (!(D.sens && D.sens[n.dataset.needsSens])) n.hidden = true; });
 
 /* ---------- demo: the lens ---------- */
 (function demo() {
