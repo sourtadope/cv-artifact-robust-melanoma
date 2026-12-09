@@ -6,7 +6,20 @@ Trained on the unbiased split (bias 0), ERM reaches a validation AUC of 0.914 an
 
 ## 5.2 Artifact-counterfactual training vs ERM
 
-*3-seed runs in progress — single-seed results below.*
+Table 1 gives the trap-test AUC at bias 1 over 3 seeds (0, 1, 2), the main comparison of this report.
+
+| Method (ResNet-50, bias 1) | seeds | Validation AUC | Trap-test AUC, mean ± std |
+|---|---|---|---|
+| ERM | 3 | 0.948 | **0.540 ± 0.018** |
+| Consistency, λ = 1 (mine) | 3 | 0.951 | **0.555 ± 0.013** |
+
+: Main comparison on trap split 1 at bias 1.
+
+![Left: validation (open) and trap-test (filled) AUC of each seed at bias 1; bars are the means. Right: trap-test AUC of the λ sweep (seed 0).](fig_results.png){width=92%}
+
+Paired bootstrap of the AUC difference (mine − ERM, same seed and test images): seed 0: -0.021 [95 % CI -0.029, -0.012]; seed 1: +0.033 [95 % CI +0.024, +0.042]; seed 2: +0.031 [95 % CI +0.022, +0.040].
+
+The mean difference is +0.014. Every interval excludes zero, but the sign differs: my method is better for 2 seed(s) and worse for 1. The bootstrap covers only the sampling of test images; the training seed changes the result more than the method does, so I cannot claim a difference in either direction.
 
 **λ sweep (seed 0, bias 1).** Validation and trap-test AUC for the strength of the consistency term (λ = 0 is ablation a: synthetic artifacts as augmentation only):
 
@@ -22,6 +35,46 @@ Trained on the unbiased split (bias 0), ERM reaches a validation AUC of 0.914 an
 
 All variants with synthetic artifacts end between 0.535 and 0.543, below ERM (0.561); the size of λ hardly matters, and λ = 0 is not better than λ > 0. On validation every variant is slightly *above* ERM, so the validation-based protocol would select them.
 
+## 5.3 Where the errors are: per-artifact subgroups
+
+Trap-test AUC inside the subgroups with and without each (inferred) artifact, mean over seeds:
+
+| Artifact | present? | n | ERM | Mine (λ = 1) |
+|---|---|---|---|---|
+| ruler | yes | 2723 | 0.492 | 0.504 |
+| ruler | no | 3458 | 0.693 | 0.704 |
+| dark corner | yes | 3453 | 0.611 | 0.618 |
+| dark corner | no | 2728 | 0.663 | 0.667 |
+| hair | yes | 2055 | 0.585 | 0.601 |
+| hair | no | 4126 | 0.564 | 0.571 |
+| gel bubble | yes | 1877 | 0.620 | 0.642 |
+| gel bubble | no | 4304 | 0.504 | 0.516 |
+| gel border | yes | 629 | 0.668 | 0.654 |
+| gel border | no | 5552 | 0.547 | 0.564 |
+| ink | yes | 395 | 0.699 | 0.727 |
+| ink | no | 5786 | 0.553 | 0.569 |
+| patches | no | 6062 | 0.532 | 0.547 |
+
+: Trap-test AUC by artifact subgroup, bias 1.
+
+SUBGROUP_TEXT
+## 5.4 Do the models react to synthetic artifacts?
+
+Mean change of p(melanoma) when one synthetic artifact is added to the 132 artifact-free trap-test images (seed-1 models trained at bias 1); "flips" is the share of decisions at 0.5 that change:
+
+| Artifact added | ERM: mean Δp | ERM: mean abs Δp | ERM: flips | Mine: mean Δp | Mine: mean abs Δp | Mine: flips |
+|---|---|---|---|---|---|---|
+| hair | -0.240 | 0.241 | 25.0% | -0.017 | 0.070 | 9.8% |
+| ruler | +0.312 | 0.317 | 36.4% | -0.007 | 0.044 | 4.5% |
+| ink | -0.050 | 0.062 | 6.1% | -0.030 | 0.039 | 4.5% |
+| dark corner | +0.337 | 0.338 | 40.9% | -0.006 | 0.081 | 7.6% |
+| gel bubble | +0.037 | 0.051 | 3.0% | +0.005 | 0.028 | 1.5% |
+| patch | -0.007 | 0.018 | 0.0% | -0.007 | 0.015 | 2.3% |
+| occlusion | -0.040 | 0.060 | 6.1% | -0.020 | 0.046 | 3.8% |
+
+: Artifact-sensitivity test.
+
+SENS_TEXT
 ## 5.5 Lesion-grouped splits
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).

@@ -7,7 +7,7 @@ author:
 date: "December 2026 — Category A (reliability and transfer), secondary G (efficiency)"
 ---
 
-**Abstract.** Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and ink marks as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals (six artifact types inserted outside an estimated lesion mask, with a Jensen–Shannon consistency loss between the clean and the artifact view) reduces this reliance. On the trap sets of Bissoto et al., where the artifact–label correlation of training is reversed at test time, ERM trained at the highest bias reaches a validation AUC of 0.949 but only 0.561 on the trap test. Artifact-counterfactual training does not close this gap: all variants end between 0.535 and 0.543. I also find that 42–49 % of the trap test images share a lesion with a training image and provide lesion-grouped splits. The negative result, an artifact-sensitivity analysis and the code are reported in full.
+**Abstract.** Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and hair as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals (six artifact types drawn outside an estimated lesion mask, with a Jensen–Shannon consistency loss between the clean and the artifact view) reduces this reliance. On the trap sets of Bissoto et al., where the artifact–melanoma correlation of training is reversed at test time, ERM trained at the highest bias reaches a validation AUC of 0.95 but a trap-test AUC of only 0.540 ± 0.018 over three seeds. My method reaches 0.555 ± 0.013, and the paired difference changes sign between seeds (−0.021 to +0.033). It does remove the reaction to synthetic artifacts: ERM shifts p(melanoma) by +0.31 for an added ruler and +0.34 for a dark corner, my model by less than 0.01 on average. This invariance does not turn into a reliable gain under real artifact shift. I also find that 42–49 % of the trap test images share a lesion with a training image; on lesion-grouped splits both models fall below chance (0.465 and 0.456, one seed). Code, logs and all result files are public.
 
 
 # 1 Introduction
@@ -69,7 +69,7 @@ $\lambda = 1$ was fixed in advance; $\lambda = 0$ keeps the synthetic artifacts 
 
 **Baseline EPVT.** The released code [3] is run unchanged except for the authors' hard-coded paths. I re-implemented its artifact-domain grouping so that every bias level can be used; on bias 0 / split 1 it reproduces the authors' domain file for 12,343 of 12,343 images. The released evaluation scripts apply the *training* augmentation at test time, so I evaluate every method with the same deterministic transform.
 
-**Metrics.** ROC-AUC on the trap test part (primary), balanced accuracy at 0.5; paired bootstrap (1,000 resamples of the test images) of the AUC difference to ERM trained with the same seed; AUC within subgroups of the test part with and without each artifact; and an **artifact-sensitivity test**: for 500 artifact-free test images, the change of $p(\text{melanoma})$ when one synthetic artifact type is added (mean signed change, mean absolute change, rate of decisions flipping at 0.5).
+**Metrics.** ROC-AUC on the trap test part (primary), balanced accuracy at 0.5; paired bootstrap (1,000 resamples of the test images) of the AUC difference to ERM trained with the same seed; AUC within subgroups of the test part with and without each artifact; and an **artifact-sensitivity test**: for the artifact-free test images (all inferred artifact scores below 0.3; at most 500), the change of $p(\text{melanoma})$ when one synthetic artifact type is added (mean signed change, mean absolute change, rate of decisions flipping at 0.5).
 
 **Compute.** Free Kaggle notebooks with one NVIDIA T4 (16 GB) and 4 vCPUs.
 
@@ -82,7 +82,20 @@ Trained on the unbiased split (bias 0), ERM reaches a validation AUC of 0.914 an
 
 ## 5.2 Artifact-counterfactual training vs ERM
 
-*3-seed runs in progress — single-seed results below.*
+Table 1 gives the trap-test AUC at bias 1 over 3 seeds (0, 1, 2), the main comparison of this report.
+
+| Method (ResNet-50, bias 1) | seeds | Validation AUC | Trap-test AUC, mean ± std |
+|---|---|---|---|
+| ERM | 3 | 0.948 | **0.540 ± 0.018** |
+| Consistency, λ = 1 (mine) | 3 | 0.951 | **0.555 ± 0.013** |
+
+: Main comparison on trap split 1 at bias 1.
+
+![Left: validation (open) and trap-test (filled) AUC of each seed at bias 1; bars are the means. Right: trap-test AUC of the λ sweep (seed 0).](fig_results.png){width=92%}
+
+Paired bootstrap of the AUC difference (mine − ERM, same seed and test images): seed 0: -0.021 [95 % CI -0.029, -0.012]; seed 1: +0.033 [95 % CI +0.024, +0.042]; seed 2: +0.031 [95 % CI +0.022, +0.040].
+
+The mean difference is +0.014. Every interval excludes zero, but the sign differs: my method is better for 2 seed(s) and worse for 1. The bootstrap covers only the sampling of test images; the training seed changes the result more than the method does, so I cannot claim a difference in either direction.
 
 **λ sweep (seed 0, bias 1).** Validation and trap-test AUC for the strength of the consistency term (λ = 0 is ablation a: synthetic artifacts as augmentation only):
 
@@ -97,6 +110,48 @@ Trained on the unbiased split (bias 0), ERM reaches a validation AUC of 0.914 an
 : λ sweep, ResNet-50, trap split 1, bias 1, seed 0.
 
 All variants with synthetic artifacts end between 0.535 and 0.543, below ERM (0.561); the size of λ hardly matters, and λ = 0 is not better than λ > 0. On validation every variant is slightly *above* ERM, so the validation-based protocol would select them.
+
+## 5.3 Where the errors are: per-artifact subgroups
+
+Trap-test AUC inside the subgroups with and without each (inferred) artifact, mean over seeds:
+
+| Artifact | present? | n | ERM | Mine (λ = 1) |
+|---|---|---|---|---|
+| ruler | yes | 2723 | 0.492 | 0.504 |
+| ruler | no | 3458 | 0.693 | 0.704 |
+| dark corner | yes | 3453 | 0.611 | 0.618 |
+| dark corner | no | 2728 | 0.663 | 0.667 |
+| hair | yes | 2055 | 0.585 | 0.601 |
+| hair | no | 4126 | 0.564 | 0.571 |
+| gel bubble | yes | 1877 | 0.620 | 0.642 |
+| gel bubble | no | 4304 | 0.504 | 0.516 |
+| gel border | yes | 629 | 0.668 | 0.654 |
+| gel border | no | 5552 | 0.547 | 0.564 |
+| ink | yes | 395 | 0.699 | 0.727 |
+| ink | no | 5786 | 0.553 | 0.569 |
+| patches | no | 6062 | 0.532 | 0.547 |
+
+: Trap-test AUC by artifact subgroup, bias 1.
+
+The small average gain of my method is spread evenly over the subgroups (about +0.01 in most of them) instead of being concentrated where the artifacts are. Inside the ruler subgroup both models are at chance (0.492 and 0.504), while without rulers they reach 0.693 and 0.704. A ruler that is present in every image of a subgroup cannot help or hurt the ranking inside it, so this gap points to differences between the images that carry rulers and the others (for example their source), not to the ruler itself.
+
+## 5.4 Do the models react to synthetic artifacts?
+
+Mean change of p(melanoma) when one synthetic artifact is added to the 132 artifact-free trap-test images (seed-1 models trained at bias 1); "flips" is the share of decisions at 0.5 that change:
+
+| Artifact added | ERM: mean Δp | ERM: mean abs Δp | ERM: flips | Mine: mean Δp | Mine: mean abs Δp | Mine: flips |
+|---|---|---|---|---|---|---|
+| hair | -0.240 | 0.241 | 25.0% | -0.017 | 0.070 | 9.8% |
+| ruler | +0.312 | 0.317 | 36.4% | -0.007 | 0.044 | 4.5% |
+| ink | -0.050 | 0.062 | 6.1% | -0.030 | 0.039 | 4.5% |
+| dark corner | +0.337 | 0.338 | 40.9% | -0.006 | 0.081 | 7.6% |
+| gel bubble | +0.037 | 0.051 | 3.0% | +0.005 | 0.028 | 1.5% |
+| patch | -0.007 | 0.018 | 0.0% | -0.007 | 0.015 | 2.3% |
+| occlusion | -0.040 | 0.060 | 6.1% | -0.020 | 0.046 | 3.8% |
+
+: Artifact-sensitivity test.
+
+Only 132 trap-test images have no inferred artifact (all scores below 0.3), so all of them are used. ERM reacts strongly, and in the direction of its training bias: an added ruler raises p(melanoma) by 0.31 on average and a dark corner by 0.34, flipping 36 % and 41 % of the decisions, while added hair, which is negatively correlated with melanoma in training, lowers it by 0.24. My model barely moves (mean change between −0.03 and +0.005, at most 10 % flips). Synthetic artifacts therefore do trigger the shortcut that ERM learned from real artifacts, and the consistency objective removes that reaction.
 
 ## 5.5 Lesion-grouped splits
 
@@ -121,15 +176,16 @@ On the lesion-grouped split both models fall **below chance** on the trap test (
 
 : Training cost. Consistency training is limited by artifact synthesis on 4 vCPUs, not by the GPU.
 
+**EPVT on a T4.** With the published batch (26 images × 5 artifact domains) the released EPVT code runs out of the 16 GB of a T4. With 13 images per domain and the path fixes described in Section 4 it runs end to end: a 51-step pilot on bias 0 / split 1 finished with exit code 0 in 7.9 min, including the ViT-B/16 weight download and the evaluation. Scores after 51 steps are not meaningful, so I do not report them; a full EPVT training run is the first item of future work.
 
 
 # 6 Discussion
 
-**The answer to the research question is, so far, no.** On the trap sets, training with synthetic artifact counterfactuals and a consistency loss did not reduce the reliance on real artifacts: at bias 1 every variant I trained ends at or below ERM on the reversed test part, the consistency weight λ has almost no effect, and the cheaper ablation without the consistency term (λ = 0) behaves the same. 
+**The answer to the research question is mostly no.** On the trap sets, training with synthetic artifact counterfactuals and a consistency loss did not reliably reduce the reliance on real artifacts. In the λ sweep (seed 0) every variant ends below ERM, the consistency weight has almost no effect, and the ablation without the consistency term (λ = 0) behaves the same. Over three seeds the mean trap-test AUC is 0.555 ± 0.013 for my method and 0.540 ± 0.018 for ERM; the paired difference ranges from -0.021 to +0.033 between seeds, changing sign, and ERM alone varies between 0.528 and 0.561 with the seed. The seed matters more than the method. All models stay close to chance on the reversed test, far below their validation AUC of about 0.95.
 
 Why does the idea fail here? Four explanations are compatible with the data; the experiments above separate some of them.
 
-1. **Synthetic and real artifacts are different features.** The consistency loss teaches the network to ignore *my* rulers, bubbles and vignettes. If it can tell them apart from the real ones (sharper ticks, uniform colours, perfect circles), it can learn "synthetic ruler → ignore" while keeping "real ruler → melanoma". The sensitivity test measures exactly this gap. 
+1. **Synthetic and real artifacts are different features.** The consistency loss teaches the network to ignore *my* rulers, bubbles and vignettes. If it can tell them apart from the real ones (sharper ticks, uniform colours, perfect circles), it can learn "synthetic ruler → ignore" while keeping "real ruler → melanoma". The sensitivity test speaks against the simple form of this explanation: ERM responds to my synthetic rulers, dark corners and hair exactly in the direction of its training bias, so the synthetic artifacts activate the learned shortcut, and my model no longer responds to them. Yet the trap-test AUC rises by only 0.014 on average. Invariance to these artifact features is learned, but it is not what limits performance on the trap test.
 2. **The real artifact is never removed.** A counterfactual pair always contains the original image with its real artifacts in *both* views. Adding a ruler to a benign image does create a "ruler without melanoma" example, but the real rulers in the training set stay perfectly predictive at bias 1, and the objective never asks the model to be invariant to them. Removing artifacts (inpainting) instead of adding them would attack the shortcut directly; it is harder to do convincingly and is the natural next step.
 3. **The shortcut is not only the six artifact types.** The bias of the trap sets is defined through inferred artifact labels, and these correlate with the image source (BCN20000, HAM10000, MSK), which also differs in colour, resolution and framing. A model can exploit source style that no artifact synthesiser touches. This is a hypothesis; I have not tested it.
 4. **Model selection rewards the shortcut.** The validation part carries the training bias, so the selected checkpoint is the one that uses the shortcut best. All variants with synthetic artifacts reach a slightly *higher* validation AUC than ERM, which suggests they still fit the shortcut. This protocol is the one of [2] and is what a practitioner without a debiased validation set would do, so I kept it.
@@ -149,7 +205,7 @@ Why does the idea fail here? Four explanations are compatible with the data; the
 
 # 8 Conclusion
 
-I built a procedural synthesiser for six dermoscopic artifact types and trained ResNet-50 melanoma classifiers to be invariant to synthetic artifact counterfactuals. On the artifact trap sets of Bissoto et al. the method does not help: the shortcut learned under a perfectly biased training set survives, with the same or slightly lower AUC than ERM on the reversed test. Along the way I found that 42–49 % of the trap test images share a lesion with training images and released lesion-grouped splits, and I measured how strongly the models react to each synthetic artifact. My reading of the results is that invariance to *added* synthetic artifacts is the wrong lever against real shortcuts; the next experiments are artifact removal by inpainting, a debiased validation set for model selection, EPVT and ERM on ViT-B/16, the remaining nine splits, and Derm7pt/PH2 once access is granted.
+I built a procedural synthesiser for six dermoscopic artifact types and trained ResNet-50 melanoma classifiers to be invariant to synthetic artifact counterfactuals. The method does what it is trained to do: the models stop reacting to synthetic artifacts, whereas ERM shifts its melanoma probability by about 0.3 for an added ruler or dark corner. On the artifact trap sets of Bissoto et al. this buys little: over three seeds the trap-test AUC rises from 0.540 to 0.555 on average, the sign of the paired difference depends on the seed, and all models stay close to chance. Along the way I found that 42–49 % of the trap test images share a lesion with training images and released lesion-grouped splits, and I measured how strongly the models react to each synthetic artifact. My reading of the results is that invariance to *added* synthetic artifacts is not enough to undo a shortcut learned from real data; the next experiments are artifact removal by inpainting, a debiased validation set for model selection, EPVT and ERM on ViT-B/16, the remaining nine splits, and Derm7pt/PH2 once access is granted.
 
 # AI-assistance disclosure
 

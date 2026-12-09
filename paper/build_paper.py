@@ -37,6 +37,7 @@ fig.savefig("fig_bias.png", dpi=200)
 plt.close(fig)
 
 # ------------------------------------------------------------------ results data
+extra_auto = {}
 first = pd.read_csv(f"{R}/stage2/first_results.csv")
 sweep = pd.read_csv(f"{R}/stage3/lambda_sweep.csv")
 fin = f"{R}/final"
@@ -94,9 +95,23 @@ if have_final:
       "; ".join(f"seed {int(r.seed)}: {r['diff']:+.3f} [95 % CI {r.ci_lo:+.3f}, {r.ci_hi:+.3f}]" for _, r in p1.iterrows()) + ".\n")
     verdict = (cr["mean"] - er["mean"])
     sig = all(r.ci_hi < 0 for _, r in p1.iterrows()) or all(r.ci_lo > 0 for _, r in p1.iterrows())
-    w(f"The mean difference is {verdict:+.3f}. " + (
-        "The intervals of all seeds lie on the same side of zero, so the difference is consistent across seeds."
-        if sig else "The intervals cross zero for at least one seed, so I cannot claim a difference in either direction.") + "\n")
+    ad = A_runs = pd.read_csv(f"{fin}/all_runs.csv")
+    ad = ad[(ad.split_set == "original") & (ad.bias == 1)]
+    erm_v = ad[ad.method == "erm"].test_auc
+    extra_auto["DISCUSSION_SEEDS"] = (
+        f"Over three seeds the mean trap-test AUC is {cr['mean']:.3f} ± {cr['std']:.3f} for my method and {er['mean']:.3f} ± {er['std']:.3f} for ERM; "
+        f"the paired difference ranges from {p1['diff'].min():+.3f} to {p1['diff'].max():+.3f} between seeds"
+        + (", changing sign" if p1['diff'].min() < 0 < p1['diff'].max() else "")
+        + f", and ERM alone varies between {erm_v.min():.3f} and {erm_v.max():.3f} with the seed. The seed matters more than the method.")
+    pos, neg = (p1.ci_lo > 0).sum(), (p1.ci_hi < 0).sum()
+    if sig:
+        vt = "The intervals of all seeds lie on the same side of zero, so the difference is consistent across seeds."
+    elif pos and neg:
+        vt = (f"Every interval excludes zero, but the sign differs: my method is better for {pos} seed(s) and worse for {neg}. "
+              "The bootstrap covers only the sampling of test images; the training seed changes the result more than the method does, so I cannot claim a difference in either direction.")
+    else:
+        vt = "The intervals cross zero for at least one seed, so I cannot claim a difference in either direction."
+    w(f"The mean difference is {verdict:+.3f}. " + vt + "\n")
 else:
     w("*3-seed runs in progress — single-seed results below.*\n")
 w("**λ sweep (seed 0, bias 1).** Validation and trap-test AUC for the strength of the consistency term (λ = 0 is ablation a: synthetic artifacts as augmentation only):\n")
@@ -131,7 +146,7 @@ if have_final and os.path.exists(f"{fin}/subgroups.csv"):
 if os.path.exists(f"{fin}/sensitivity.csv"):
     Sx = pd.read_csv(f"{fin}/sensitivity.csv")
     w("## 5.4 Do the models react to synthetic artifacts?\n")
-    w("Mean change of p(melanoma) when one synthetic artifact is added to 500 artifact-free test images (seed-1 models trained at bias 1):\n")
+    w(f"Mean change of p(melanoma) when one synthetic artifact is added to the {int(Sx.n.iloc[0])} artifact-free trap-test images (seed-1 models trained at bias 1); \"flips\" is the share of decisions at 0.5 that change:\n")
     w("| Artifact added | ERM: mean Δp | ERM: mean abs Δp | ERM: flips | Mine: mean Δp | Mine: mean abs Δp | Mine: flips |")
     w("|---|---|---|---|---|---|---|")
     for art in Sx.artifact.unique():
@@ -169,6 +184,7 @@ open("part2_results.md", "w").write("\n".join(out))
 
 # interpretation paragraphs live in texts.json (written after reading the numbers); placeholders without text are dropped
 extra = json.load(open("texts.json")) if os.path.exists("texts.json") else {}
+extra = {**extra, **extra_auto}
 parts = ["front.md", "part1_intro_method.md", "part2_results.md", "part3_discussion.md", "references.md"]
 md = "\n\n".join(open(p).read() for p in parts if os.path.exists(p))
 for k in ["ABSTRACT_TEXT", "SUBGROUP_TEXT", "SENS_TEXT", "GROUPED_TEXT", "EPVT_TEXT", "DISCUSSION_SEEDS", "DISCUSSION_SENS", "GROUPED_DISCUSSION"]:

@@ -1,0 +1,1 @@
+Kaggle notebook melanoma-seeds-analysis v1 (09 Dec 2026): values copied from the SUMMARY_JSON / SENS_JSON / DEMO_JSON blocks of its log (subgroups: mean over seeds, bias 1, ERM and λ = 1 only; demo probabilities rounded to 3 decimals). seed_summary.csv recomputed from all_runs.csv; it matches the log up to rounding (log: ERM 0.5404 ± 0.0181, mine 0.5547 ± 0.0125).

@@ -1,0 +1,8 @@
+split_set,bias,method,mean,std,count,val_mean
+original,0.0,cons_lam1,0.9125,,1,0.9192
+original,0.0,erm,0.9061,,1,0.9144
+original,1.0,cons_lam0,0.5349,,1,0.9503
+original,1.0,cons_lam1,0.5547,0.012569407305040308,3,0.9513000000000001
+original,1.0,cons_lam10,0.5375,,1,0.9552
+original,1.0,cons_lam5,0.5427,,1,0.9508
+original,1.0,erm,0.5404,0.01812401721473467,3,0.9483

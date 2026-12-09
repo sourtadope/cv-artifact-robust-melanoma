@@ -1,0 +1,8 @@
+method,bias,seed,split_set,diff,ci_lo,ci_hi
+cons_lam1,0.0,0,original,0.0063,0.0,0.0125
+cons_lam1,1.0,0,original,-0.0206,-0.0293,-0.0119
+cons_lam0,1.0,0,original,-0.0262,-0.0355,-0.0172
+cons_lam10,1.0,0,original,-0.0236,-0.0321,-0.0147
+cons_lam5,1.0,0,original,-0.0184,-0.028,-0.0091
+cons_lam1,1.0,1,original,0.0325,0.0235,0.0418
+cons_lam1,1.0,2,original,0.0308,0.0225,0.0396

@@ -14,7 +14,8 @@ This is a research model, not a diagnostic tool. No clinical claims are made.
 
 Main findings so far:
 - The shortcut is reproduced: ERM ResNet-50 trained at trap bias 1 reaches validation AUC 0.949 but trap-test AUC 0.561.
-- Artifact-counterfactual consistency training does **not** reduce it: 0.535–0.543 for λ = 0, 1, 5, 10 (seed 0); three-seed comparison with paired bootstrap in `results/final/`.
+- Artifact-counterfactual consistency training makes the model ignore synthetic artifacts (ERM: +0.31 p(melanoma) for an added ruler, +0.34 for a dark corner; mine: < 0.01), but gains only 0.540 → 0.555 trap-test AUC over three seeds, with a seed-dependent sign (`results/final/`).
+- On a lesion-grouped split both models fall below chance (ERM 0.465, mine 0.456; one seed).
 - Protocol audit: 42–49 % of trap test images share a lesion with a training image; lesion-grouped splits are provided (`src/make_grouped_splits.py`).
 
 | Stage | What | Status |
