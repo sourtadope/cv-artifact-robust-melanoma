@@ -79,6 +79,4 @@ On Kaggle, use the two notebooks in `notebooks/` (they clone this repository; it
 
 ## AI assistance
 
-This project was carried out with substantial help from an AI assistant (Claude, Anthropic): it wrote most of the code,
-prepared and ran the Kaggle notebooks, and drafted the paper and the project page from the result files. Decisions and
-deviations are logged in `docs/`; all reported numbers come from the logged runs.
+An AI assistant (Claude, Anthropic) was used in this project. Decisions and deviations are logged in `docs/`; all reported numbers come from the logged runs.
