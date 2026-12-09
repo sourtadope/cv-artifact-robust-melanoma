@@ -6,3 +6,6 @@
 - melanoma-heldout-splits v1: cons_lam1_resnet50_bias1_split1_seed0 val 0.9542 test 0.5405 (identical to the earlier run)
 - held-out (split 1, seed 0): without_ruler val 0.9501 test 0.5423; without_dark_corner val 0.9485 test 0.5271; without_hair val 0.9491 test 0.5396
 - sensitivity_heldout.csv from SENS_JSON of melanoma-heldout-splits v1 (seed-0 models, 132 clean test images)
+- split 2 (seed 0): ERM val 0.9405 test 0.5337; cons val 0.9466 test 0.5217
+- split 3: ERM val 0.9539 test 0.5156; cons val 0.9566 test 0.5456
+- split 4: ERM val 0.9631 test 0.5042

@@ -1,0 +1,9 @@
+method,split_set,backbone,split,bias,seed,diff,ci_lo,ci_hi
+cons_lam1,original,resnet50,1,1.0,0,-0.0206,-0.0293,-0.0119
+cons_lam1_without_dark_corner,original,resnet50,1,1.0,0,-0.034,-0.0429,-0.0249
+cons_lam1_without_hair,original,resnet50,1,1.0,0,-0.0215,-0.0301,-0.0123
+cons_lam1_without_ruler,original,resnet50,1,1.0,0,-0.0189,-0.0276,-0.0097
+cons_lam1,original,resnet50,2,1.0,0,-0.0122,-0.0203,-0.0037
+cons_lam1,original,resnet50,3,1.0,0,0.0298,0.0215,0.0383
+cons_lam1,original,resnet50,4,1.0,0,0.0145,0.0066,0.0231
+cons_lam1,original,resnet50,5,1.0,0,-0.023,-0.0316,-0.0139

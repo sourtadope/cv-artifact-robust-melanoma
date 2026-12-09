@@ -35,7 +35,22 @@ The mean difference is +0.014. Every interval excludes zero, but the sign differ
 
 All variants with synthetic artifacts end between 0.535 and 0.543, below ERM (0.561); the size of λ hardly matters, and λ = 0 is not better than λ > 0. On validation every variant is slightly *above* ERM, so the validation-based protocol would select them.
 
-## 5.3 Where the errors are: per-artifact subgroups
+## 5.3 Other trap splits
+
+Seed 0 on trap splits 2–5 at bias 1 (split 1 re-run in the same notebook for reference). Paired bootstrap as above:
+
+| Split | ERM | Mine (λ = 1) | Mine − ERM [95 % CI] |
+|---|---|---|---|
+| 1 | 0.561 | 0.540 | -0.021 [-0.029, -0.012] |
+| 2 | 0.534 | 0.522 | -0.012 [-0.020, -0.004] |
+| 3 | 0.516 | 0.546 | +0.030 [+0.021, +0.038] |
+| 4 | 0.504 | 0.519 | +0.015 [+0.007, +0.023] |
+| 5 | 0.531 | 0.508 | -0.023 [-0.032, -0.014] |
+
+: ResNet-50 on further trap splits, bias 1, seed 0.
+
+SPLITS_TEXT
+## 5.4 Where the errors are: per-artifact subgroups
 
 Trap-test AUC inside the subgroups with and without each (inferred) artifact, mean over seeds:
 
@@ -58,7 +73,7 @@ Trap-test AUC inside the subgroups with and without each (inferred) artifact, me
 : Trap-test AUC by artifact subgroup, bias 1.
 
 SUBGROUP_TEXT
-## 5.4 Do the models react to synthetic artifacts?
+## 5.5 Do the models react to synthetic artifacts?
 
 Mean change of p(melanoma) when one synthetic artifact is added to the 132 artifact-free trap-test images (seed-1 models trained at bias 1); "flips" is the share of decisions at 0.5 that change:
 
@@ -89,8 +104,10 @@ SENS_TEXT
 
 : Mean change of p(melanoma); bold = the type that model never saw during training.
 
+Trap-test AUC of these models: without dark corner 0.527, without hair 0.540, without ruler 0.542.
+
 HELDOUT_TEXT
-## 5.5 Lesion-grouped splits
+## 5.6 Lesion-grouped splits
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).
 
@@ -102,7 +119,7 @@ After regrouping, no test image shares a lesion with training (0 % in all 60 spl
 : Lesion-grouped split.
 
 GROUPED_TEXT
-## 5.6 Image source
+## 5.7 Image source
 
 ISIC 2019 merges images from three clinics' archives (BCN20000, HAM10000 and MSK). The metadata gives the source of each image through its lesion identifier. Share and melanoma rate per source in trap split 1 at bias 1:
 
@@ -127,7 +144,7 @@ Ranking the test images only by the melanoma rate of their source in training gi
 : Trap-test AUC within each source (seed 0, split 1).
 
 SOURCE_TEXT
-## 5.7 Cost
+## 5.8 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
