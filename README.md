@@ -76,7 +76,3 @@ On Kaggle, use the two notebooks in `notebooks/` (they clone this repository; it
 | EPVT code — github.com/SiyuanYan1/EPVT @8d46593 | baseline | no licence file; fetched, not copied; cited |
 | Derm7pt (EDRA atlas), PH2, PAD-UFES-20 | external test only | download agreements / CC BY 4.0 |
 | torchvision ImageNet weights (ResNet-50 V2, ViT-B/16 V1) | backbones | BSD-3-Clause |
-
-## AI assistance
-
-An AI assistant (Claude, Anthropic) was used in this project. Decisions and deviations are logged in `docs/`; all reported numbers come from the logged runs.
