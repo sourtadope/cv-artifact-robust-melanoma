@@ -8,7 +8,7 @@ import os
 
 import pandas as pd
 
-R = "../results"
+R = os.environ.get("RESULTS", "../results")
 D = {}
 
 # ---------------------------------------------------------------- trap-set bias (mean over the 10 splits)
@@ -82,5 +82,5 @@ if os.path.exists(f"{R}/overnight/epvt.json"):
 
 D["abstract"] = json.load(open("../paper/texts.json"))["ABSTRACT_TEXT"]
 os.makedirs("assets/js", exist_ok=True)
-open("assets/js/data.js", "w").write("window.DATA = " + json.dumps(D, ensure_ascii=False, separators=(",", ":")) + ";\n")
+open(os.environ.get("DATA_OUT", "assets/js/data.js"), "w").write("window.DATA = " + json.dumps(D, ensure_ascii=False, separators=(",", ":")) + ";\n")
 print({k: len(v) if isinstance(v, (list, dict)) else v for k, v in D.items()})

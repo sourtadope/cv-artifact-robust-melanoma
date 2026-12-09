@@ -93,3 +93,17 @@ S = "resnet50_bias1_split1_seed0"
 ]
 save(D, "notebooks/08_heldout_splits_source_kaggle.ipynb")
 print("ok")
+
+E = [
+    md("""# Image-source analysis on CPU (inputs: notebook-1a, melanoma-first-results, melanoma-seeds-analysis)
+
+Which archive each ISIC 2019 image comes from (BCN20000, HAM10000, MSK), how the sources are distributed over the parts of trap split 1 at bias 1,
+and how well the already trained models rank melanomas inside each source (their saved test predictions)."""),
+    code(SETUP.replace('!nvidia-smi --query-gpu=name,memory.total --format=csv', '')),
+    code('''!python src/analysis.py source --data {DATA} --splits {SPLITS} --bias 1 --inferred external/artifact-generalization-skin/isic_inferred_wocarcinoma.csv --runs "/kaggle/input/**/metrics.json" --out results/source
+import pandas as pd
+print(pd.read_csv("results/source/source_parts.csv").round(3).to_string(index=False))
+print(pd.read_csv("results/source/source_auc.csv").round(3).to_string(index=False))'''),
+    code('!rm -rf /kaggle/working/repo/external'),
+]
+save(E, "notebooks/09_source_cpu_kaggle.ipynb")
