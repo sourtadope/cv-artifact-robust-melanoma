@@ -75,6 +75,21 @@ Mean change of p(melanoma) when one synthetic artifact is added to the 132 artif
 : Artifact-sensitivity test.
 
 SENS_TEXT
+**Held-out artifact types.** To see whether invariance reaches an artifact type that was never synthesised, I trained three more models, each without one of the three types that carry the trap bias (seed 0, split 1), and ran the same test:
+
+| Artifact added | ERM | Mine, all types | without rulers | without dark corners | without hair |
+|---|---|---|---|---|---|
+| hair | -0.272 | -0.025 | -0.030 | -0.024 | **-0.220** |
+| ruler | +0.246 | -0.021 | **+0.215** | -0.014 | -0.024 |
+| ink | -0.051 | -0.010 | -0.009 | +0.003 | -0.009 |
+| dark corner | +0.299 | -0.008 | -0.007 | **+0.299** | +0.017 |
+| gel bubble | +0.014 | +0.009 | +0.003 | +0.019 | -0.008 |
+| patch | -0.031 | -0.007 | -0.010 | -0.012 | -0.011 |
+| occlusion | -0.038 | -0.030 | -0.011 | -0.013 | -0.045 |
+
+: Mean change of p(melanoma); bold = the type that model never saw during training.
+
+HELDOUT_TEXT
 ## 5.5 Lesion-grouped splits
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).

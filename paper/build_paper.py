@@ -295,6 +295,36 @@ w("| ViT-B/16 ERM | 130 | 95 | 6.2 GB |")
 w("\n: Training cost. Consistency training is limited by artifact synthesis on 4 vCPUs, not by the GPU.\n")
 w("EPVT_TEXT")
 
+# auto-generated sentences for the discussion (empty when the runs are not there)
+extra_auto.setdefault("AUTO_SPLITS", "")
+extra_auto.setdefault("AUTO_VIT", "")
+extra_auto.setdefault("AUTO_EPVT_TIME", "")
+if ONR is not None:
+    S2 = ONR[(ONR.split_set == "original") & (ONR.backbone == "resnet50") & (ONR.split > 1) & ONR.method.isin(["erm", "cons_lam1"])]
+    dd = []
+    for sp in sorted(S2.split.unique()):
+        e = S2[(S2.split == sp) & (S2.method == "erm")].test_auc
+        c = S2[(S2.split == sp) & (S2.method == "cons_lam1")].test_auc
+        if len(e) and len(c):
+            dd.append((sp, c.iloc[0] - e.iloc[0]))
+    if dd:
+        lo, hi = min(d for _, d in dd), max(d for _, d in dd)
+        better = sum(d > 0 for _, d in dd)
+        extra_auto["AUTO_SPLITS"] = (f"On trap splits {min(s for s, _ in dd)}–{max(s for s, _ in dd)} (seed 0) the difference to ERM ranges from {lo:+.3f} to {hi:+.3f}; "
+                                     f"my method is ahead on {better} of {len(dd)} splits.")
+    V = ONR[(ONR.backbone == "vit_b_16") & (ONR.split == 1) & (ONR.split_set == "original")]
+    if len(V):
+        ve, vc, vp = V[V.method == "erm"].test_auc, V[V.method == "cons_lam1"].test_auc, V[V.method == "epvt"].test_auc
+        s_ = "With ViT-B/16 the picture is the same: "
+        if len(ve) and len(vc):
+            s_ += f"ERM reaches {ms(ve)} and my method {ms(vc)} ({len(vc)} seed{'s' if len(vc) > 1 else ''})"
+        if len(vp):
+            s_ += f", and EPVT, the domain-generalisation baseline built for artifact domains, reaches {vp.iloc[0]:.3f}"
+        extra_auto["AUTO_VIT"] = s_ + "."
+if os.path.exists(f"{ON}/epvt.json"):
+    ej = json.load(open(f"{ON}/epvt.json"))
+    if ej.get("minutes"):
+        extra_auto["AUTO_EPVT_TIME"] = f"EPVT with its released code needed {ej['minutes'] / 60:.1f} hours for 3,002 steps on the same GPU, several times the cost of a ViT-B/16 run of my method."
 open("part2_results.md", "w").write("\n".join(out))
 
 # interpretation paragraphs live in texts.json (written after reading the numbers); placeholders without text are dropped
@@ -303,7 +333,7 @@ extra = {**extra, **extra_auto}
 parts = ["front.md", "part1_intro_method.md", "part2_results.md", "part3_discussion.md", "references.md"]
 md = "\n\n".join(open(p).read() for p in parts if os.path.exists(p))
 for k in ["ABSTRACT_TEXT", "SUBGROUP_TEXT", "SENS_TEXT", "GROUPED_TEXT", "EPVT_TEXT", "DISCUSSION_SEEDS", "DISCUSSION_SENS", "GROUPED_DISCUSSION",
-          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "DISCUSSION_NEW", "CONCLUSION_NEW"]:
+          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "AUTO_SPLITS", "AUTO_VIT", "AUTO_EPVT_TIME"]:
     md = md.replace(k, extra.get(k, ""))
 open("paper.md", "w").write(md)
 subprocess.run(["pandoc", "paper.md", "-o", "paper.pdf", "--pdf-engine=xelatex", "-V", "mainfont=DejaVu Serif",
