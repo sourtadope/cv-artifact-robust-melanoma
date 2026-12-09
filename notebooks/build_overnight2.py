@@ -105,3 +105,19 @@ print(pd.read_csv("results/source/source_auc.csv").round(3).to_string(index=Fals
     code('!rm -rf /kaggle/working/repo/external'),
 ]
 save(E, "notebooks/09_source_cpu_kaggle.ipynb")
+
+F = [
+    md("""# Stage 4d — lesion-grouped seeds 1–2 and ViT-B/16 seeds 1–2 (Kaggle, GPU)
+
+**Input:** output of `notebook-1a`. Same runs as the last two cells of `melanoma-vit-epvt`, started in parallel because the EPVT run there takes most of the night.
+Training is deterministic for a fixed seed, so if both notebooks finish they give identical numbers."""),
+    code(SETUP),
+    C[4],
+    code('''VIT = f"--data {DATA} --splits {SPLITS} --backbone vit_b_16 --split 1 --epochs 8 --batch 64 --workers 4 --eval_test --out results/vit"
+for seed in [1, 2]:
+    !python src/train_erm.py {VIT} --bias 1 --seed {seed} --method erm
+    !python src/train_erm.py {VIT} --bias 1 --seed {seed} --method consistency --lam 1'''),
+    code(SUMMARY.replace("{OUT}", "results/summary_f")),
+    code('!find results -name "best.pt" -delete; rm -rf /kaggle/working/repo/external; ls -R results | head -40'),
+]
+save(F, "notebooks/10_grouped_vit_seeds_kaggle.ipynb")
