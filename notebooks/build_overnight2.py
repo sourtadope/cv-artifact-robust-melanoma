@@ -64,15 +64,14 @@ save(C, "notebooks/07_vit_epvt_grouped_kaggle.ipynb")
 
 TYPES = ["hair", "ruler", "ink", "dark_corner", "gel_bubble", "patch"]
 D = [
-    md("""# Stage 4c — held-out artifact types, more trap splits, image-source analysis (Kaggle, GPU)
+    md("""# Stage 4c — held-out artifact types and more trap splits (Kaggle, GPU)
 
 **Input:** output of `notebook-1a`.
 
 1. Held-out types (trap split 1, bias 1, seed 0): consistency training without rulers, without dark corners, without hair,
    plus ERM and the full method again (as references and a reproducibility check). Sensitivity test for all five models:
    does invariance reach the artifact type that was never synthesised in training?
-2. Trap splits 2–5 at bias 1, seed 0: ERM vs consistency (λ = 1).
-3. Image source (BCN20000 / HAM10000 / MSK, from the ISIC 2019 metadata): its share and melanoma rate in each part, and AUC per source."""),
+2. Trap splits 2–4 at bias 1, seed 0: ERM vs consistency (λ = 1). (The image-source analysis runs on CPU in `melanoma-source-cpu`.)"""),
     code(SETUP),
     code(f'''R = f"--data {{DATA}} --splits {{SPLITS}} --backbone resnet50 --epochs 8 --batch 64 --workers 4 --eval_test --out results/more"
 TYPES = {TYPES}
@@ -84,8 +83,7 @@ for held in ["ruler", "dark_corner", "hair"]:
     code('''M = "results/more"
 S = "resnet50_bias1_split1_seed0"
 !python src/analysis.py sensitivity --data {DATA} --splits {SPLITS} --bias 1 --n 500 --ckpt ERM={M}/erm_{S} --ckpt all_types={M}/cons_lam1_{S} --ckpt without_ruler={M}/cons_lam1_without_ruler_{S} --ckpt without_dark_corner={M}/cons_lam1_without_dark_corner_{S} --ckpt without_hair={M}/cons_lam1_without_hair_{S} --out results/heldout'''),
-    code('''!python src/analysis.py source --data {DATA} --splits {SPLITS} --bias 1 --inferred external/artifact-generalization-skin/isic_inferred_wocarcinoma.csv --runs "results/more/**/metrics.json" --out results/source'''),
-    code('''for split in [2, 3, 4, 5]:
+    code('''for split in [2, 3, 4]:
     !python src/train_erm.py {R} --split {split} --bias 1 --seed 0 --method erm
     !python src/train_erm.py {R} --split {split} --bias 1 --seed 0 --method consistency --lam 1'''),
     code(SUMMARY.replace("{OUT}", "results/summary_d")),
