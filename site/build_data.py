@@ -47,7 +47,12 @@ if os.path.exists(O):
     for r in pd.read_csv(O).itertuples():
         pairs.append(dict(split_set="grouped" if r.split_set == "grouped" else "published", backbone=r.backbone, split=int(r.split),
                           bias=float(r.bias), method=r.method, seed=int(r.seed), d=round(r.diff, 4), lo=round(r.ci_lo, 4), hi=round(r.ci_hi, 4)))
-D["pairs"] = pairs
+seen, uniq = set(), []
+for p in pairs:
+    k = (p["split_set"], p["backbone"], p["split"], p["bias"], p["method"], p["seed"])
+    if k not in seen:
+        seen.add(k); uniq.append(p)
+D["pairs"] = uniq
 
 # ---------------------------------------------------------------- sensitivity to synthetic artifacts
 def sens(path, label):
