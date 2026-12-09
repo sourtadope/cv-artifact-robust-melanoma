@@ -1,0 +1,6 @@
+method,lam,bias,best_val_auc,test_auc,test_bacc,epochs,seed,split,backbone,source
+erm,,1.0,0.948691,0.561205,0.522714,8,0,1,resnet50,kaggle melanoma-first-results v1
+cons_lam0,0,1.0,0.950314,0.534929,0.500925,8,0,1,resnet50,kaggle melanoma-lambda-sweep v1
+cons_lam1,1,1.0,0.954212,0.540549,0.505376,8,0,1,resnet50,kaggle melanoma-first-results v1
+cons_lam5,5,1.0,0.950843,0.542744,0.504928,8,0,1,resnet50,kaggle melanoma-lambda-sweep v1
+cons_lam10,10,1.0,0.955232,0.537544,0.502257,8,0,1,resnet50,kaggle melanoma-lambda-sweep v1

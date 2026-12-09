@@ -48,7 +48,16 @@ def main():
     if os.path.exists(a.work):
         shutil.rmtree(a.work)
     shutil.copytree(a.epvt, a.work, ignore=shutil.ignore_patterns(".git", "*.pyc", "__pycache__"))
-    splits, images = os.path.abspath(a.splits) + "/", os.path.abspath(a.images) + "/"
+    splits, src_images = os.path.abspath(a.splits) + "/", os.path.abspath(a.images) + "/"
+    # EPVT's own val/test loader opens <imfolder><id>.jpg, but ISIC 2019 stores ~2k MSK images as
+    # <id>_downsampled.jpg -> give EPVT a folder of links with the plain ids.
+    images = os.path.join(os.path.abspath(a.work), "isic_images_plain") + "/"
+    os.makedirs(images, exist_ok=True)
+    for f in os.listdir(src_images):
+        if f.endswith(".jpg"):
+            dst = os.path.join(images, f.replace("_downsampled", ""))
+            if not os.path.exists(dst):
+                os.symlink(os.path.join(src_images, f), dst)
     ood = (os.path.abspath(a.ood_root) + "/") if a.ood_root else "/nonexistent/"
     print("Path patches:")
     for f in ["domainbed/scripts/train_epvt.py", "domainbed/scripts/train_erm.py",
