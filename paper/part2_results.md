@@ -50,7 +50,19 @@ Seed 0 on trap splits 2–5 at bias 1 (split 1 re-run in the same notebook for r
 : ResNet-50 on further trap splits, bias 1, seed 0.
 
 SPLITS_TEXT
-## 5.4 Where the errors are: per-artifact subgroups
+## 5.4 ViT-B/16 and EPVT
+
+EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (same recipe, learning rate 2·10⁻⁵) and ran EPVT from its released code (Section 4). Trap split 1, bias 1:
+
+| Method (ViT-B/16) | runs | Validation AUC | Trap-test AUC |
+|---|---|---|---|
+| ERM | 1 | 0.953 | **0.584** |
+| Consistency, λ = 1 (mine) | 1 | 0.954 | **0.579** |
+
+: ViT-B/16 backbone and EPVT, trap split 1, bias 1.
+
+VIT_TEXT
+## 5.5 Where the errors are: per-artifact subgroups
 
 Trap-test AUC inside the subgroups with and without each (inferred) artifact, mean over seeds:
 
@@ -73,7 +85,7 @@ Trap-test AUC inside the subgroups with and without each (inferred) artifact, me
 : Trap-test AUC by artifact subgroup, bias 1.
 
 SUBGROUP_TEXT
-## 5.5 Do the models react to synthetic artifacts?
+## 5.6 Do the models react to synthetic artifacts?
 
 Mean change of p(melanoma) when one synthetic artifact is added to the 132 artifact-free trap-test images (seed-1 models trained at bias 1); "flips" is the share of decisions at 0.5 that change:
 
@@ -107,19 +119,19 @@ SENS_TEXT
 Trap-test AUC of these models: without dark corner 0.527, without hair 0.540, without ruler 0.542.
 
 HELDOUT_TEXT
-## 5.6 Lesion-grouped splits
+## 5.7 Lesion-grouped splits
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).
 
-| Method (grouped split 1, bias 1, seed 0) | Validation AUC | Trap-test AUC |
-|---|---|---|
-| ERM | 0.930 | **0.465** |
-| Consistency, λ = 1 (mine) | 0.935 | **0.456** |
+| Method (grouped split 1, bias 1) | seeds | Validation AUC | Trap-test AUC |
+|---|---|---|---|
+| ERM | 3 | 0.930 ± 0.002 | **0.499 ± 0.030** |
+| Consistency, λ = 1 (mine) | 3 | 0.937 ± 0.002 | **0.502 ± 0.042** |
 
-: Lesion-grouped split.
+: Lesion-grouped split, mean ± std over seeds.
 
 GROUPED_TEXT
-## 5.7 Image source
+## 5.8 Image source
 
 ISIC 2019 merges images from three clinics' archives (BCN20000, HAM10000 and MSK). The metadata gives the source of each image through its lesion identifier. Share and melanoma rate per source in trap split 1 at bias 1:
 
@@ -144,7 +156,7 @@ Ranking the test images only by the melanoma rate of their source in training gi
 : Trap-test AUC within each source (seed 0, split 1).
 
 SOURCE_TEXT
-## 5.8 Cost
+## 5.9 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|

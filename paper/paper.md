@@ -129,8 +129,21 @@ Seed 0 on trap splits 2–5 at bias 1 (split 1 re-run in the same notebook for r
 
 : ResNet-50 on further trap splits, bias 1, seed 0.
 
+The other splits repeat the pattern of the seeds. ERM ends between 0.504 and 0.534 on splits 2–5 and my method between 0.508 and 0.546; every paired interval excludes zero, but two splits favour my method (+0.030 and +0.015) and two favour ERM (−0.012 and −0.023). Together with split 1, my method is ahead on two of five splits. The re-run of split 1 reproduced the earlier ERM and consistency results to the last digit, so the training is deterministic for a fixed seed and the spread comes from the seed and the split, not from noise in a single run.
 
-## 5.4 Where the errors are: per-artifact subgroups
+## 5.4 ViT-B/16 and EPVT
+
+EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (same recipe, learning rate 2·10⁻⁵) and ran EPVT from its released code (Section 4). Trap split 1, bias 1:
+
+| Method (ViT-B/16) | runs | Validation AUC | Trap-test AUC |
+|---|---|---|---|
+| ERM | 1 | 0.953 | **0.584** |
+| Consistency, λ = 1 (mine) | 1 | 0.954 | **0.579** |
+
+: ViT-B/16 backbone and EPVT, trap split 1, bias 1.
+
+
+## 5.5 Where the errors are: per-artifact subgroups
 
 Trap-test AUC inside the subgroups with and without each (inferred) artifact, mean over seeds:
 
@@ -154,7 +167,7 @@ Trap-test AUC inside the subgroups with and without each (inferred) artifact, me
 
 The small average gain of my method is spread evenly over the subgroups (about +0.01 in most of them) instead of being concentrated where the artifacts are. Inside the ruler subgroup both models are at chance (0.492 and 0.504), while without rulers they reach 0.693 and 0.704. A ruler that is present in every image of a subgroup cannot help or hurt the ranking inside it, so this gap points to differences between the images that carry rulers and the others (for example their source), not to the ruler itself.
 
-## 5.5 Do the models react to synthetic artifacts?
+## 5.6 Do the models react to synthetic artifacts?
 
 Mean change of p(melanoma) when one synthetic artifact is added to the 132 artifact-free trap-test images (seed-1 models trained at bias 1); "flips" is the share of decisions at 0.5 that change:
 
@@ -190,20 +203,20 @@ Trap-test AUC of these models: without dark corner 0.527, without hair 0.540, wi
 
 The invariance does not reach the held-out type. Each of the three models ignores the types it was trained with (mean change at most 0.03 in absolute value) but reacts to the missing type almost like ERM: the model that never saw synthetic rulers moves by +0.215 when a ruler is added (ERM +0.246; 27 % of decisions flip, ERM 33 %), the one without dark corners by +0.299 (ERM +0.299), the one without hair by −0.220 (ERM −0.272). Their trap-test AUCs (0.542, 0.527 and 0.540) are in the range of the full model (0.541 with the same seed). The consistency objective learns one invariance per synthesised type, in effect "ignore these drawings", not a general rule to ignore what lies outside the lesion. For artifact types a model has never seen, the answer to the research question is therefore no.
 
-## 5.6 Lesion-grouped splits
+## 5.7 Lesion-grouped splits
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).
 
-| Method (grouped split 1, bias 1, seed 0) | Validation AUC | Trap-test AUC |
-|---|---|---|
-| ERM | 0.930 | **0.465** |
-| Consistency, λ = 1 (mine) | 0.935 | **0.456** |
+| Method (grouped split 1, bias 1) | seeds | Validation AUC | Trap-test AUC |
+|---|---|---|---|
+| ERM | 3 | 0.930 ± 0.002 | **0.499 ± 0.030** |
+| Consistency, λ = 1 (mine) | 3 | 0.937 ± 0.002 | **0.502 ± 0.042** |
 
-: Lesion-grouped split.
+: Lesion-grouped split, mean ± std over seeds.
 
-On the lesion-grouped split both models fall **below chance** on the trap test (ERM 0.465, mine 0.456), although the bias of this split is weaker than that of the original one. Validation AUC drops much less (0.930 and 0.935, against 0.949 and 0.954 on the original split). This suggests that the lesion overlap makes the original trap test look easier: a model can recognise a test lesion it has already seen in training, whatever artifacts the image carries. With one seed and a different composition of the three parts this is an indication, not a measurement of the leakage effect. The comparison of the two methods does not change: mine is 0.009 below ERM.
+Over three seeds, both models end at chance on the lesion-grouped split (ERM 0.499 ± 0.030, mine 0.503 ± 0.042), 0.04–0.05 below the published split (0.540 and 0.555), although the bias of the regrouped split is weaker. Validation AUC drops less, to about 0.93. The lesion overlap thus makes the published trap test look easier: a model can recognise a test lesion it has already seen in training, whatever artifacts the image carries. The comparison between the methods does not change.
 
-## 5.7 Image source
+## 5.8 Image source
 
 ISIC 2019 merges images from three clinics' archives (BCN20000, HAM10000 and MSK). The metadata gives the source of each image through its lesion identifier. Share and melanoma rate per source in trap split 1 at bias 1:
 
@@ -229,7 +242,7 @@ Ranking the test images only by the melanoma rate of their source in training gi
 
 The archive cue is reversed in the same way as the artifacts. In training, BCN and MSK images are melanoma-heavy (30 % and 35 %) and HAM images mostly benign (7 %); in the test part MSK is almost entirely benign (5 %) and HAM has 21 % melanomas. MSK images make up 6 % of the training part but 19 % of the test part, and 74 % of those test images carry a ruler. Ranking the test images only by the melanoma rate of their archive in training gives an AUC of 0.419, well below chance. The models behave accordingly: their mean p(melanoma) on MSK test images is 0.44 although only 5 % are melanomas, against 0.21 on HAM, and inside MSK their ranking is below chance (0.45). Inside HAM, where the archive cue is constant, both reach 0.66–0.68, higher than their overall trap-test AUC. Part of what fails on the trap test is therefore a dataset-of-origin shortcut that is entangled with the artifacts but not reducible to them, and no artifact synthesiser can remove it.
 
-## 5.8 Cost
+## 5.9 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
@@ -244,7 +257,7 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 # 6 Discussion
 
-**The answer to the research question is no, and the experiments show two separate reasons.** Training with synthetic artifact counterfactuals and a consistency loss did not reliably reduce the reliance on real artifacts on the trap sets. Over three seeds the mean trap-test AUC is 0.555 ± 0.013 for my method and 0.540 ± 0.018 for ERM; the paired difference ranges from -0.021 to +0.033 between seeds, changing sign, and ERM alone varies between 0.528 and 0.561 with the seed. The seed matters more than the method. On trap splits 2–5 (seed 0) the difference to ERM ranges from -0.023 to +0.030; my method is ahead on 2 of 4 splits.  All models stay close to chance on the reversed test, far below their validation AUC of about 0.95.
+**The answer to the research question is no, and the experiments show two separate reasons.** Training with synthetic artifact counterfactuals and a consistency loss did not reliably reduce the reliance on real artifacts on the trap sets. Over three seeds the mean trap-test AUC is 0.555 ± 0.013 for my method and 0.540 ± 0.018 for ERM; the paired difference ranges from -0.021 to +0.033 between seeds, changing sign, and ERM alone varies between 0.528 and 0.561 with the seed. The seed matters more than the method. On trap splits 2–5 (seed 0) the difference to ERM ranges from -0.023 to +0.030; my method is ahead on 2 of 4 splits. With ViT-B/16 the picture is the same: ERM reaches 0.584 and my method 0.579 (1 seed). All models stay close to chance on the reversed test, far below their validation AUC of about 0.95.
 
 **First reason: the invariance is learned, but only for what was drawn.** The sensitivity test shows that, as far as standard training is concerned, the synthetic artifacts are not a different feature from the real ones: ERM reacts to my rulers, dark corners and hair exactly in the direction of its training bias. My model stops reacting to them. The held-out experiment shows the limit of this invariance: a model that never saw synthetic rulers reacts to an added ruler almost as strongly as ERM, and the same holds for dark corners and hair. The consistency loss teaches one invariance per synthesised type, not a general rule to ignore whatever lies outside the lesion. An artifact type that the synthesiser does not cover, or covers badly, stays a shortcut.
 
@@ -252,7 +265,7 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 **Model selection rewards the shortcut.** The validation part carries the training bias, so the selected checkpoint is the one that uses the shortcut best, and the variants with synthetic artifacts reach a slightly higher validation AUC than ERM. This protocol is the one of [2] and is what a practitioner without a debiased validation set would do, so I kept it; a small debiased validation set is the obvious next step.
 
-**The lesion leakage makes the published test easier.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both ERM and my method fall below chance (0.465 and 0.456, one seed), so the overlap probably makes the published trap test look easier than it is. The comparison between the methods does not change.
+**The lesion leakage makes the published test easier.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both models end at chance over three seeds (0.499 and 0.503), about 0.04–0.05 below the published split, so the overlap makes the published trap test look easier than it is. The comparison between the methods does not change.
 
 **Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch for ResNet-50 (145 s vs 54 s) and about twice as slow for ViT-B/16.  Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
 

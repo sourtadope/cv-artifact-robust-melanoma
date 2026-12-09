@@ -1,0 +1,5 @@
+tag,method,split_set,backbone,split,bias,seed,best_val_auc,test_auc,test_bacc
+erm_resnet50_bias1_split1_seed1,erm,grouped,resnet50,1,1.0,1,0.9282,0.5137,
+cons_lam1_resnet50_bias1_split1_seed1,cons_lam1,grouped,resnet50,1,1.0,1,0.9374,0.5139,
+erm_resnet50_bias1_split1_seed2,erm,grouped,resnet50,1,1.0,2,0.9324,0.5194,
+cons_lam1_resnet50_bias1_split1_seed2,cons_lam1,grouped,resnet50,1,1.0,2,0.9394,0.5376,

@@ -9,3 +9,5 @@
 - split 2 (seed 0): ERM val 0.9405 test 0.5337; cons val 0.9466 test 0.5217
 - split 3: ERM val 0.9539 test 0.5156; cons val 0.9566 test 0.5456
 - split 4: ERM val 0.9631 test 0.5042
+- grouped seed 1: ERM val 0.9282 test 0.5137; cons val 0.9374 test 0.5139
+- grouped seed 2: ERM val 0.9324 test 0.5194
