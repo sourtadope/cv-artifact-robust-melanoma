@@ -97,7 +97,7 @@ img{max-width:100%;display:block}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap kpis">
   <div class="kpi"><b>0.949 → 0.561</b><span>ERM ResNet-50 at bias 1: validation AUC vs trap-test AUC. The shortcut, reproduced.</span></div>
-  <div class="kpi"><b>42–49 %</b><span>of test images in the published trap splits share a lesion with a training image.</span></div>
+  <div class="kpi"><b>42–49 %</b><span>of test images in the published trap splits share a lesion with a training image. Without the overlap, ERM drops to 0.465 on the trap test.</span></div>
   <div class="kpi"><b>3,741 / 3,741</b><span>positives verified as melanoma (MEL) against the official ISIC 2019 ground truth.</span></div>
   <div class="kpi"><b>6 types</b><span>of synthetic artifacts, placed outside the lesion: hair, ruler, ink, dark corners, gel bubbles, colour patch.</span></div>
 </div></section>
@@ -413,7 +413,7 @@ document.getElementById("tbl").innerHTML=R.map(r=>`<tr><td>${r.d}</td><td style=
 }
 </script>
 <script>
-const D=/*DATA*/{"text":{"abstract":"Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and ink marks as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals reduces this reliance. On the trap sets of Bissoto et al., ERM trained at the highest bias reaches a validation AUC of 0.949 but only 0.561 on the reversed trap test; artifact-counterfactual training does not close this gap (0.535–0.543 for λ = 0…10). I also find that 42–49 % of the trap test images share a lesion with a training image and provide lesion-grouped splits."}}/*END*/;
+const D=/*DATA*/{"grouped":[{"name":"ERM","val":0.9303294754526787,"test":0.4647034259654747},{"name":"Consistency, λ = 1 (mine)","val":0.9352669404517453,"test":0.455766354468022}],"text":{"abstract":"Dermoscopic melanoma classifiers can learn artifacts such as rulers, dark corners and ink marks as shortcuts. I test whether training a ResNet-50 to be invariant to procedurally synthesised artifact counterfactuals reduces this reliance. On the trap sets of Bissoto et al., ERM trained at the highest bias reaches a validation AUC of 0.949 but only 0.561 on the reversed trap test; artifact-counterfactual training does not close this gap (0.535–0.543 for λ = 0…10). I also find that 42–49 % of the trap test images share a lesion with a training image and provide lesion-grouped splits.","grouped":"Without lesion overlap both models fall below chance on the reversed test, although this split's bias is weaker. The overlap seems to make the published trap test easier: a model can recognise a lesion it has already seen in training. One seed — an indication, not a measurement. My method is again not better than ERM."}}/*END*/;
 {
 const $=id=>document.getElementById(id);
 const f3=x=>x.toFixed(3), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(3);

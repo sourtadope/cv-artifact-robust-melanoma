@@ -26,6 +26,14 @@ All variants with synthetic artifacts end between 0.535 and 0.543, below ERM (0.
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).
 
+| Method (grouped split 1, bias 1, seed 0) | Validation AUC | Trap-test AUC |
+|---|---|---|
+| ERM | 0.930 | **0.465** |
+| Consistency, λ = 1 (mine) | 0.935 | **0.456** |
+
+: Lesion-grouped split.
+
+GROUPED_TEXT
 ## 5.6 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |

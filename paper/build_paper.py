@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-R = "../results"
+R = os.environ.get("RESULTS", "../results")
 INK, VIO, BRN, MUTE = "#17141a", "#5b3cc4", "#8b4a2b", "#8a8390"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
 
@@ -40,6 +40,7 @@ plt.close(fig)
 first = pd.read_csv(f"{R}/stage2/first_results.csv")
 sweep = pd.read_csv(f"{R}/stage3/lambda_sweep.csv")
 fin = f"{R}/final"
+OUT = os.environ.get("OUT", ".")
 have_final = os.path.exists(f"{fin}/seed_summary.csv")
 grp = json.load(open("grouped_checks.json"))
 out = []
@@ -70,6 +71,24 @@ if have_final:
         r = row(m)
         w(f"| {name} | {int(r['count'])} | {f3(r.val_mean)} | **{f3(r['mean'])} ± {f3(r['std'])}** |")
     w("\n: Main comparison on trap split 1 at bias 1.\n")
+    A = pd.read_csv(f"{fin}/all_runs.csv")
+    A = A[(A.split_set == "original") & (A.bias == 1)]
+    fig, axs = plt.subplots(1, 2, figsize=(6.4, 2.4), gridspec_kw={"width_ratios": [1, 1.4]})
+    for k, (m, c, nm) in enumerate([("erm", BRN, "ERM"), ("cons_lam1", VIO, "mine, λ=1")]):
+        d = A[A.method == m]
+        axs[0].scatter([k] * len(d), d.test_auc, color=c, s=28, zorder=3)
+        axs[0].scatter([k] * len(d), d.best_val_auc, facecolors="none", edgecolors=c, s=28, zorder=3)
+        axs[0].hlines(d.test_auc.mean(), k - .25, k + .25, color=c, lw=2)
+    axs[0].set_xticks([0, 1], ["ERM", "mine, λ=1"]); axs[0].set_xlim(-.6, 1.6); axs[0].set_ylim(.5, 1)
+    axs[0].axhline(.5, color="#ccc", lw=1); axs[0].set_ylabel("AUC")
+    axs[0].set_title("open: validation · filled: trap test", fontsize=8)
+    sw = sweep.copy(); sw["lab"] = ["ERM" if m == "erm" else f"λ={int(l)}" for m, l in zip(sw.method, sw.lam.fillna(-1))]
+    axs[1].barh(sw.lab, sw.test_auc - .5, left=.5, color=[BRN if m == "erm" else VIO for m in sw.method])
+    for i, v in enumerate(sw.test_auc):
+        axs[1].text(v + .001, i, f"{v:.3f}", va="center", fontsize=7)
+    axs[1].set_xlim(.5, .58); axs[1].invert_yaxis(); axs[1].set_xlabel("trap-test AUC (seed 0)")
+    fig.tight_layout(); fig.savefig("fig_results.png", dpi=200); plt.close(fig)
+    w("![Left: validation (open) and trap-test (filled) AUC of each seed at bias 1; bars are the means. Right: trap-test AUC of the λ sweep (seed 0).](fig_results.png){width=92%}\n")
     p1 = P[(P.split_set == "original") & (P.bias == 1) & (P.method == "cons_lam1")].sort_values("seed")
     w("Paired bootstrap of the AUC difference (mine − ERM, same seed and test images): " +
       "; ".join(f"seed {int(r.seed)}: {r['diff']:+.3f} [95 % CI {r.ci_lo:+.3f}, {r.ci_hi:+.3f}]" for _, r in p1.iterrows()) + ".\n")

@@ -102,6 +102,15 @@ All variants with synthetic artifacts end between 0.535 and 0.543, below ERM (0.
 
 After regrouping, no test image shares a lesion with training (0 % in all 60 splits); on average 3473 images change part. The bias survives but is weaker: at bias 1 the ruler correlation is +0.41 in training and -0.24 in test (original +0.49 / -0.39), dark corners +0.38 / -0.29 (original +0.43 / -0.46).
 
+| Method (grouped split 1, bias 1, seed 0) | Validation AUC | Trap-test AUC |
+|---|---|---|
+| ERM | 0.930 | **0.465** |
+| Consistency, λ = 1 (mine) | 0.935 | **0.456** |
+
+: Lesion-grouped split.
+
+On the lesion-grouped split both models fall **below chance** on the trap test (ERM 0.465, mine 0.456), although the bias of this split is weaker than that of the original one. Validation AUC drops much less (0.930 and 0.935, against 0.949 and 0.954 on the original split). This suggests that the lesion overlap makes the original trap test look easier: a model can recognise a test lesion it has already seen in training, whatever artifacts the image carries. With one seed and a different composition of the three parts this is an indication, not a measurement of the leakage effect. The comparison of the two methods does not change: mine is 0.009 below ERM.
+
 ## 5.6 Cost
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
@@ -125,7 +134,7 @@ Why does the idea fail here? Four explanations are compatible with the data; the
 3. **The shortcut is not only the six artifact types.** The bias of the trap sets is defined through inferred artifact labels, and these correlate with the image source (BCN20000, HAM10000, MSK), which also differs in colour, resolution and framing. A model can exploit source style that no artifact synthesiser touches. This is a hypothesis; I have not tested it.
 4. **Model selection rewards the shortcut.** The validation part carries the training bias, so the selected checkpoint is the one that uses the shortcut best. All variants with synthetic artifacts reach a slightly *higher* validation AUC than ERM, which suggests they still fit the shortcut. This protocol is the one of [2] and is what a practitioner without a debiased validation set would do, so I kept it.
 
-**The lesion leakage matters for in-distribution numbers, not for the main conclusion.** About 42–49 % of the trap test images share a lesion with a training image. 
+**The lesion leakage matters for in-distribution numbers, not for the main conclusion.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both ERM and my method fall below chance (0.465 and 0.456, one seed), so the overlap probably makes the published trap test look easier than it is. The comparison between the methods does not change.
 
 **Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch (145 s vs 54 s) and uses twice the GPU memory. Because it does not improve robustness, the extra cost buys nothing in this setting.
 

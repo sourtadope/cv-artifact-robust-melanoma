@@ -8,16 +8,23 @@ compared with ERM and EPVT (Yan et al., MICCAI 2023) under the same backbone and
 
 This is a research model, not a diagnostic tool. No clinical claims are made.
 
-## Status
+## Status (9 Dec 2026)
+
+**Paper draft:** [`paper/paper.pdf`](paper/paper.pdf) (built from the result files by `paper/build_paper.py`). **Project page:** `site/index.html` (results, interactive demo, paper link).
+
+Main findings so far:
+- The shortcut is reproduced: ERM ResNet-50 trained at trap bias 1 reaches validation AUC 0.949 but trap-test AUC 0.561.
+- Artifact-counterfactual consistency training does **not** reduce it: 0.535–0.543 for λ = 0, 1, 5, 10 (seed 0); three-seed comparison with paired bootstrap in `results/final/`.
+- Protocol audit: 42–49 % of trap test images share a lesion with a training image; lesion-grouped splits are provided (`src/make_grouped_splits.py`).
 
 | Stage | What | Status |
 |---|---|---|
 | 0 | Proposal | submitted |
-| 1 | Data, code, access, GPU pilot | mostly done — data ready, label and leakage checked ([log](docs/stage1_log.md)); dataset access requests open |
-| 2 | ERM and EPVT baselines | started — ERM ResNet-50 on bias 0 / 1 (1 seed); EPVT needs a smaller batch on T4 |
-| 3 | Artifact synthesiser + consistency training | implemented and first run done — see [progress 9 Dec](docs/progress_2026-12-09.md) |
-| 4 | Experiments and analysis | not started |
-| 5 | Report, code, demo | not started |
+| 1 | Data, code, access, GPU pilot | done — label and leakage checked ([log](docs/stage1_log.md)); Derm7pt/PH2 access requests open |
+| 2 | ERM and EPVT baselines | ERM ResNet-50 done (bias 0/1, 3 seeds at bias 1); EPVT runs only with a reduced batch on a T4 — full run open; ViT-B/16 timed only |
+| 3 | Artifact synthesiser + consistency training | done — λ sweep, sensitivity test, demo predictions ([progress 9 Dec](docs/progress_2026-12-09.md)) |
+| 4 | Experiments and analysis | seeds, paired bootstrap, per-artifact subgroups, lesion-grouped split done; other splits/bias levels, held-out types, external sets open |
+| 5 | Report, code, demo | paper draft, site with demo |
 
 ## Layout
 
@@ -31,7 +38,10 @@ src/artifacts.py          procedural artifact synthesiser: hair, ruler, ink, dar
 src/make_gallery.py       visual check of the synthesiser on real ISIC images
 src/make_grouped_splits.py lesion-grouped trap splits (removes the lesion leakage found in Stage 1)
 scripts/fetch_external.sh clones the external repositories at pinned commits
-notebooks/                Kaggle notebooks (1a: data on CPU, 1b: GPU pilot)
+src/analysis.py           seed summary, paired bootstrap, subgroups, artifact sensitivity, demo predictions
+notebooks/                Kaggle notebooks 01–06 (data, pilot, first results, λ sweep, seeds + analysis, grouped splits + EPVT)
+paper/                    paper sources, figures, build_paper.py → paper.pdf
+site/                     project page (index.html) and build_site_data.py
 results/                  CSV/JSON results that the report uses
 docs/                     stage logs (decisions, findings, deviations from the proposal)
 ```
@@ -50,7 +60,7 @@ On Kaggle, use the two notebooks in `notebooks/` (they clone this repository; it
 
 ## Rules this project follows
 
-- Images of one lesion (`lesion_id`) never appear in two of train / validation / test.
+- The main comparison uses the published trap splits (for comparability with prior work); because they leak lesions between parts, the main comparison is repeated on a lesion-grouped split where no `lesion_id` appears in two parts.
 - Hyperparameters and checkpoints are chosen on the in-distribution validation set only; trap test sets and external datasets are test-only.
 - Baselines and the method share backbone, data, augmentation and number of epochs.
 - Every result is reported as it comes out, also when the hypothesis is not supported.
@@ -68,5 +78,6 @@ On Kaggle, use the two notebooks in `notebooks/` (they clone this repository; it
 
 ## AI assistance
 
-Parts of the code and documentation were drafted with an AI assistant (Claude) and checked, run and edited by me.
-All experiments, results and decisions are mine and are logged in `docs/`.
+This project was carried out with substantial help from an AI assistant (Claude, Anthropic): it wrote most of the code,
+prepared and ran the Kaggle notebooks, and drafted the paper and the project page from the result files. Decisions and
+deviations are logged in `docs/`; all reported numbers come from the logged runs.
