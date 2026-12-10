@@ -11,3 +11,5 @@
 - split 4: ERM val 0.9631 test 0.5042
 - grouped seed 1: ERM val 0.9282 test 0.5137; cons val 0.9374 test 0.5139
 - grouped seed 2: ERM val 0.9324 test 0.5194
+- ViT seed 1: ERM val 0.9534 test 0.5748; cons val 0.9553 test 0.5867
+- ViT seed 2: ERM val 0.9527 test 0.5559

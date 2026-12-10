@@ -137,12 +137,15 @@ EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (s
 
 | Method (ViT-B/16) | runs | Validation AUC | Trap-test AUC |
 |---|---|---|---|
-| ERM | 1 | 0.953 | **0.584** |
-| Consistency, λ = 1 (mine) | 1 | 0.954 | **0.579** |
+| ERM | 3 | 0.953 ± 0.000 | **0.571 ± 0.014** |
+| Consistency, λ = 1 (mine) | 3 | 0.954 ± 0.001 | **0.583 ± 0.004** |
 | EPVT (authors' code, 3002 steps) | 1 | 0.946 | pending |
 
 : ViT-B/16 backbone and EPVT, trap split 1, bias 1.
 
+Paired bootstrap against ViT ERM with the same seed: mine, seed 1: +0.012 [+0.006, +0.018]; mine, seed 2: +0.028 [+0.022, +0.034].
+
+With ViT-B/16 every model again reaches a validation AUC of about 0.95 and stays close to chance on the trap test, a little higher than ResNet-50 (ERM 0.571 ± 0.014). My method reaches 0.583 ± 0.004: it is 0.005 below ERM for seed 0 and 0.012 and 0.028 above it for seeds 1 and 2, an average advantage of the same small size as with ResNet-50. EPVT, the baseline designed for artifact domains, trained for 7.1 hours on the T4 (my method on ViT-B/16: under an hour per seed) and reached a validation AUC of 0.946, slightly below the other ViT models; its trap-test result is reported where available.
 
 ## 5.5 Where the errors are: per-artifact subgroups
 
@@ -258,7 +261,7 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 # 6 Discussion
 
-**The answer to the research question is no, and the experiments show two separate reasons.** Training with synthetic artifact counterfactuals and a consistency loss did not reliably reduce the reliance on real artifacts on the trap sets. Over three seeds the mean trap-test AUC is 0.555 ± 0.013 for my method and 0.540 ± 0.018 for ERM; the paired difference ranges from -0.021 to +0.033 between seeds, changing sign, and ERM alone varies between 0.528 and 0.561 with the seed. The seed matters more than the method. On trap splits 2–5 (seed 0) the difference to ERM ranges from -0.023 to +0.030; my method is ahead on 2 of 4 splits. With ViT-B/16 the picture is the same: ERM reaches 0.584 and my method 0.579 (1 seed). All models stay close to chance on the reversed test, far below their validation AUC of about 0.95.
+**The answer to the research question is no, and the experiments show two separate reasons.** Training with synthetic artifact counterfactuals and a consistency loss did not reliably reduce the reliance on real artifacts on the trap sets. Over three seeds the mean trap-test AUC is 0.555 ± 0.013 for my method and 0.540 ± 0.018 for ERM; the paired difference ranges from -0.021 to +0.033 between seeds, changing sign, and ERM alone varies between 0.528 and 0.561 with the seed. The seed matters more than the method. On trap splits 2–5 (seed 0) the difference to ERM ranges from -0.023 to +0.030; my method is ahead on 2 of 4 splits. With ViT-B/16 the picture is the same: ERM reaches 0.571 ± 0.014 and my method 0.583 ± 0.004 (3 seeds). All models stay close to chance on the reversed test, far below their validation AUC of about 0.95.
 
 **First reason: the invariance is learned, but only for what was drawn.** The sensitivity test shows that, as far as standard training is concerned, the synthetic artifacts are not a different feature from the real ones: ERM reacts to my rulers, dark corners and hair exactly in the direction of its training bias. My model stops reacting to them. The held-out experiment shows the limit of this invariance: a model that never saw synthetic rulers reacts to an added ruler almost as strongly as ERM, and the same holds for dark corners and hair. The consistency loss teaches one invariance per synthesised type, not a general rule to ignore whatever lies outside the lesion. An artifact type that the synthesiser does not cover, or covers badly, stays a shortcut.
 

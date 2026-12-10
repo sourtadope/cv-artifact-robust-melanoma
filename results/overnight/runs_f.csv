@@ -1,5 +1,9 @@
 tag,method,split_set,backbone,split,bias,seed,best_val_auc,test_auc,test_bacc
-erm_resnet50_bias1_split1_seed1,erm,grouped,resnet50,1,1.0,1,0.9282,0.5137,
-cons_lam1_resnet50_bias1_split1_seed1,cons_lam1,grouped,resnet50,1,1.0,1,0.9374,0.5139,
-erm_resnet50_bias1_split1_seed2,erm,grouped,resnet50,1,1.0,2,0.9324,0.5194,
-cons_lam1_resnet50_bias1_split1_seed2,cons_lam1,grouped,resnet50,1,1.0,2,0.9394,0.5376,
+cons_lam1_resnet50_bias1_split1_seed1,cons_lam1,grouped,resnet50,1,1.0,1,0.9374,0.5139,0.5032
+cons_lam1_resnet50_bias1_split1_seed2,cons_lam1,grouped,resnet50,1,1.0,2,0.9394,0.5376,0.515
+erm_resnet50_bias1_split1_seed1,erm,grouped,resnet50,1,1.0,1,0.9282,0.5137,0.5034
+erm_resnet50_bias1_split1_seed2,erm,grouped,resnet50,1,1.0,2,0.9324,0.5194,0.5028
+cons_lam1_vit_b_16_bias1_split1_seed1,cons_lam1,original,vit_b_16,1,1.0,1,0.9553,0.5867,0.5489
+cons_lam1_vit_b_16_bias1_split1_seed2,cons_lam1,original,vit_b_16,1,1.0,2,0.9542,0.5838,0.5415
+erm_vit_b_16_bias1_split1_seed1,erm,original,vit_b_16,1,1.0,1,0.9534,0.5748,0.535
+erm_vit_b_16_bias1_split1_seed2,erm,original,vit_b_16,1,1.0,2,0.9527,0.5559,0.5224
