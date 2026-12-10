@@ -1,0 +1,5 @@
+{"source": "melanoma-vit-epvt v1 log: EPVT training output (116 per-epoch validation evaluations) and timing line",
+ "steps": 3002, "batch": "13 x 5 domains", "minutes": 423.6, "epochs_evaluated": 116,
+ "val_auc_best": 0.945639, "val_auc_best_epoch": 115,
+ "test_auc": null,
+ "note": "The released code saves model_num_domains = 4 while training prompts for 5 domains, so loading the checkpoint failed; re-evaluated in notebook 11."}

@@ -387,6 +387,14 @@ function groupsFor(metric, settings = SETTING) {
   onResize(() => dotplot($("grpChart"), g, { domain: [.40, .65], step: .05, chance: .5, axis: "AUC on the reversed trap test" }));
 })();
 
+/* ---------- EPVT note ---------- */
+if (D.epvt && $("epvtNote")) {
+  const e = D.epvt;
+  $("epvtNote").textContent = e.test_auc == null
+    ? `EPVT, run from its authors' code, trained for ${e.steps.toLocaleString("en")} steps in ${(e.minutes / 60).toFixed(1)} hours on the same T4 (my method on ViT-B/16: under an hour) and reached a validation AUC of ${f3(e.val_auc_best)}. Its trap-test evaluation is still running and will appear in the figure.`
+    : `EPVT, run from its authors' code, trained for ${e.steps.toLocaleString("en")} steps in ${(e.minutes / 60).toFixed(1)} hours on the same T4 (my method on ViT-B/16: under an hour).`;
+}
+
 /* ---------- abstract, citation ---------- */
 if (D.abstract) $("abstract").textContent = D.abstract;
 $("copyBib")?.addEventListener("click", async e => {

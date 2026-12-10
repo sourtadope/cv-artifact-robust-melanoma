@@ -164,6 +164,9 @@ if ONR is not None and (ONR.backbone == "vit_b_16").any():
         d = V[V.method == m]
         if len(d):
             w(f"| {name} | {len(d)} | {ms(d.best_val_auc)} | **{ms(d.test_auc)}** |")
+    if not (V.method == "epvt").any() and os.path.exists(f"{ON}/epvt.json"):
+        ej = json.load(open(f"{ON}/epvt.json"))
+        w(f"| EPVT (authors' code, 3002 steps) | 1 | {ej['val_auc_best']:.3f} | pending |")
     w("\n: ViT-B/16 backbone and EPVT, trap split 1, bias 1.\n")
     if ONP is not None:
         pv = ONP[(ONP.backbone == "vit_b_16") & (ONP.split == 1)].sort_values(["method", "seed"])

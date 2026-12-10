@@ -58,6 +58,7 @@ EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (s
 |---|---|---|---|
 | ERM | 1 | 0.953 | **0.584** |
 | Consistency, λ = 1 (mine) | 1 | 0.954 | **0.579** |
+| EPVT (authors' code, 3002 steps) | 1 | 0.946 | pending |
 
 : ViT-B/16 backbone and EPVT, trap split 1, bias 1.
 
