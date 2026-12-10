@@ -321,17 +321,17 @@ if ONR is not None:
     V = ONR[(ONR.backbone == "vit_b_16") & (ONR.split == 1) & (ONR.split_set == "original")]
     if len(V):
         ve, vc, vp = V[V.method == "erm"].test_auc, V[V.method == "cons_lam1"].test_auc, V[V.method == "epvt"].test_auc
-        s_ = "With ViT-B/16 the picture is the same: "
+        s_ = "With ViT-B/16 the picture is the same for ERM and my method: "
         if len(ve) and len(vc):
             s_ += f"ERM reaches {ms(ve)} and my method {ms(vc)} ({len(vc)} seed{'s' if len(vc) > 1 else ''})"
         if len(vp):
-            s_ += f", and EPVT, the domain-generalisation baseline built for artifact domains, reaches {vp.iloc[0]:.3f}"
+            s_ += f"; only EPVT, the domain-generalisation baseline that is told the artifact domains, moves clearly, to {vp.iloc[0]:.3f}"
             extra_auto["AUTO_ABS_EPVT"] = f"(EPVT, run from its authors' code, reaches {vp.iloc[0]:.3f})"
         extra_auto["AUTO_VIT"] = s_ + "."
 if os.path.exists(f"{ON}/epvt.json"):
     ej = json.load(open(f"{ON}/epvt.json"))
     if ej.get("minutes"):
-        extra_auto["AUTO_EPVT_TIME"] = f"EPVT with its released code needed {ej['minutes'] / 60:.1f} hours for 3,002 steps on the same GPU, several times the cost of a ViT-B/16 run of my method."
+        extra_auto["AUTO_EPVT_TIME"] = f"EPVT with its released code needed {ej['minutes'] / 60:.1f} hours for 3,002 steps on the same GPU."
 open("part2_results.md", "w").write("\n".join(out))
 
 # interpretation paragraphs live in texts.json (written after reading the numbers); placeholders without text are dropped

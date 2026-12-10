@@ -1,2 +1,3 @@
 method,split_set,backbone,split,bias,seed,diff,ci_lo,ci_hi
 cons_lam1,original,vit_b_16,1,1.0,0,-0.0048,-0.0105,0.0011
+epvt,original,vit_b_16,1,1.0,0,0.1156,0.1048,0.1269

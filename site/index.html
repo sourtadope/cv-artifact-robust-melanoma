@@ -25,7 +25,7 @@
 
   <header class="intro">
     <h1>Teaching a melanoma classifier to ignore rulers</h1>
-    <p class="lede">Skin-cancer classifiers often learn that a ruler or a dark lens corner means melanoma. I trained them to ignore artifacts that I draw onto the images myself. They learned to ignore mine, and still failed the benchmark that tests for the real ones.</p>
+    <p class="lede">Skin-cancer classifiers often learn that a ruler or a dark lens corner means melanoma. I trained them to ignore artifacts that I draw onto the images myself. They learned to ignore mine, and still failed the benchmark that tests for the real ones. A method that is told which artifacts each training image has did much better.</p>
     <p class="byline"><b>Said Tursunkulov</b>, Central Asian University, Tashkent<br>Computer Vision research project, lecturer Ibragim Atadjanov, December 2026</p>
     <div class="links">
       <a class="btn" href="paper.pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13"/></svg>Read the paper (PDF)</a>
@@ -99,7 +99,7 @@
 <section id="results"><div class="page">
   <div class="prose">
     <h2>Results</h2>
-    <p id="resIntro">At bias 1 every model looks excellent on validation, around 0.95 AUC, and drops to 0.50–0.59 on the trap test, close to chance. My method does not fix this: over three seeds it is 0.014 ahead of standard training on average, on four further trap splits it wins two and loses two, with ViT-B/16 it is 0.012 ahead with the same seed-to-seed swings, and leaving one artifact type out of the synthesiser changes nothing. Switch to validation AUC to see the gap.</p>
+    <p id="resIntro">At bias 1 every model looks excellent on validation, around 0.95 AUC, and drops to 0.50–0.59 on the trap test, close to chance. My method does not fix this: over three seeds it is 0.014 ahead of standard training on average, on four further trap splits it wins two and loses two, with ViT-B/16 it is 0.012 ahead with the same seed-to-seed swings, and leaving one artifact type out of the synthesiser changes nothing. The exception is EPVT, the baseline that is told the artifact domain of every training image: it reaches 0.70 on the trap test, 0.12 above standard training with the same backbone. Switch to validation AUC to see the gap.</p>
   </div>
   <figure class="wide">
     <div class="controls">
@@ -160,6 +160,7 @@
     <div><b>The shortcut is real</b>Trained at bias 1, every model reaches about 0.95 validation AUC and falls close to chance on the reversed test.</div>
     <div><b>Invariance is learned, one type at a time</b>My model ignores the synthetic artifacts it was trained with, but reacts to a left-out type as strongly as standard training.</div>
     <div><b>The benchmark reverses more than artifacts</b>The image archive flips with them, and the models follow it. No synthesiser can remove that cue.</div>
+    <div><b>Knowing the artifacts helps</b>EPVT, which uses each image's artifact labels, reaches 0.70 on the trap test, 0.12 above standard training. My method never sees those labels.</div>
   </div>
 </div></section>
 
@@ -181,6 +182,7 @@
     <ul id="limitsList">
       <li>The main comparison uses trap split 1 with three seeds; splits 2–5 have one seed each, and training is 8 epochs. The bootstrap intervals cover the test sample, not the choice of split.</li>
       <li>The artifact labels that define subgroups and EPVT's domains are inferred automatically and contain errors, especially for rare types.</li>
+      <li>EPVT ran once, on one split, with half its published batch and twice the steps. Its gain may come from its prompts or from drawing the same number of images from every artifact domain; the ERM baseline with the same sampling would tell.</li>
       <li>I did not test on external datasets (Derm7pt, PH2), because they need registration.</li>
       <li>Adding artifacts never removes the real ones. Removing them, for example with inpainting, attacks the shortcut directly and is the next experiment, together with controlling for the image archive.</li>
       <li>Validation carries the training bias. A small debiased validation set would show whether the problem is the model or the model selection.</li>

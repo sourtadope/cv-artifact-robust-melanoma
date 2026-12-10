@@ -14,6 +14,7 @@ cons_lam1_resnet50_bias1_split5_seed0,cons_lam1,original,resnet50,5,1.0,0,0.9562
 erm_resnet50_bias1_split5_seed0,erm,original,resnet50,5,1.0,0,0.961,0.531,0.5045
 erm_vit_b_16_bias1_split1_seed0,erm,original,vit_b_16,1,1.0,0,0.9531,0.5837,
 cons_lam1_vit_b_16_bias1_split1_seed0,cons_lam1,original,vit_b_16,1,1.0,0,0.9539,0.5787,
+epvt_vit_b_16_bias1_split1_seed0,epvt,original,vit_b_16,1,1.0,0,0.9456,0.6991,0.6489
 cons_lam1_resnet50_bias1_split1_seed1,cons_lam1,grouped,resnet50,1,1.0,1,0.9374,0.5139,0.5032
 cons_lam1_resnet50_bias1_split1_seed2,cons_lam1,grouped,resnet50,1,1.0,2,0.9394,0.5376,0.515
 erm_resnet50_bias1_split1_seed1,erm,grouped,resnet50,1,1.0,1,0.9282,0.5137,0.5034

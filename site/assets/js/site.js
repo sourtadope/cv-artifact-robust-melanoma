@@ -228,7 +228,7 @@ function groupsFor(metric, settings = SETTING) {
     const g = groupsFor(metric);
     const all = g.flatMap(x => x.rows.flatMap(r => r.points.map(p => p.x)));
     const lo = metric === "test" ? Math.min(.40, Math.floor(Math.min(...all) * 20) / 20) : Math.min(.85, Math.floor(Math.min(...all) * 20) / 20);
-    const hi = metric === "test" ? Math.max(.65, Math.ceil(Math.max(...all) * 20) / 20) : 1.0;
+    const hi = metric === "test" ? Math.max(.65, Math.ceil((Math.max(...all) + .015) * 20) / 20) : 1.0;
     dotplot($("resChart"), g, { domain: [lo, hi], step: .05, chance: .5, axis: metric === "test" ? "AUC on the reversed trap test" : "AUC on validation (same bias as training)" });
     table($("resTable"), ["Setting", "Method", "Run", "Validation AUC", "Trap-test AUC"],
       SETTING.flatMap(st => RUNS.filter(st.key).sort((a, b) => st.order.indexOf(a.method) - st.order.indexOf(b.method) || a.seed - b.seed || a.split - b.split)
@@ -392,7 +392,7 @@ if (D.epvt && $("epvtNote")) {
   const e = D.epvt;
   $("epvtNote").textContent = e.test_auc == null
     ? `EPVT, run from its authors' code, trained for ${e.steps.toLocaleString("en")} steps in ${(e.minutes / 60).toFixed(1)} hours on the same T4 (my method on ViT-B/16: under an hour) and reached a validation AUC of ${f3(e.val_auc_best)}. Its trap-test evaluation is still running and will appear in the figure.`
-    : `EPVT, run from its authors' code, trained for ${e.steps.toLocaleString("en")} steps in ${(e.minutes / 60).toFixed(1)} hours on the same T4 (my method on ViT-B/16: under an hour).`;
+    : `EPVT, run from its authors' code and told the artifact domain of every training image, trained for ${e.steps.toLocaleString("en")} steps in ${(e.minutes / 60).toFixed(1)} hours on the same T4 (my method on ViT-B/16: under an hour) and reached ${f3(e.test_auc)} on the trap test, ${sg(e.paired_vs_vit_erm_seed0.diff)} against standard training with the same seed (95 % interval ${sg(e.paired_vs_vit_erm_seed0.ci_lo)} to ${sg(e.paired_vs_vit_erm_seed0.ci_hi)}).`;
 }
 
 /* ---------- abstract, citation ---------- */

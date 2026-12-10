@@ -1,5 +1,19 @@
-{"source": "melanoma-vit-epvt v1 log: EPVT training output (116 per-epoch validation evaluations) and timing line",
- "steps": 3002, "batch": "13 x 5 domains", "minutes": 423.6, "epochs_evaluated": 116,
- "val_auc_best": 0.945639, "val_auc_best_epoch": 115,
- "test_auc": null,
- "note": "The released code saves model_num_domains = 4 while training prompts for 5 domains, so loading the checkpoint failed; re-evaluated in notebook 11."}
+{
+ "source": "melanoma-vit-epvt v1 log: EPVT training output (116 per-epoch validation evaluations) and timing line; test metrics from melanoma-epvt-eval v1 (src/epvt_eval.py on the saved checkpoint)",
+ "steps": 3002,
+ "batch": "13 x 5 domains",
+ "minutes": 423.6,
+ "epochs_evaluated": 116,
+ "val_auc_best": 0.945639,
+ "val_auc_best_epoch": 115,
+ "test_auc": 0.6990985599987607,
+ "note": "The released code saves model_num_domains = 4 while training prompts for 5 domains, so loading the checkpoint failed; re-evaluated in notebook 11.",
+ "test_bacc": 0.6489210465809434,
+ "test_n": 6181,
+ "test_pos": 1123,
+ "paired_vs_vit_erm_seed0": {
+  "diff": 0.1156,
+  "ci_lo": 0.1048,
+  "ci_hi": 0.1269
+ }
+}

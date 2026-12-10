@@ -8,6 +8,7 @@ cons_lam1,original,resnet50,3,1.0,0,0.0298,0.0215,0.0383
 cons_lam1,original,resnet50,4,1.0,0,0.0145,0.0066,0.0231
 cons_lam1,original,resnet50,5,1.0,0,-0.023,-0.0316,-0.0139
 cons_lam1,original,vit_b_16,1,1.0,0,-0.0048,-0.0105,0.0011
+epvt,original,vit_b_16,1,1.0,0,0.1156,0.1048,0.1269
 cons_lam1,grouped,resnet50,1,1.0,1,0.0001,-0.0096,0.0098
 cons_lam1,grouped,resnet50,1,1.0,2,0.0184,0.0101,0.0273
 cons_lam1,original,vit_b_16,1,1.0,1,0.012,0.006,0.0176
