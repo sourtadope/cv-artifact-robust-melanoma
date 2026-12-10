@@ -143,7 +143,7 @@ EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (s
 
 : ViT-B/16 backbone and EPVT, trap split 1, bias 1.
 
-Paired bootstrap against ViT ERM with the same seed: mine, seed 1: +0.012 [+0.006, +0.018]; mine, seed 2: +0.028 [+0.022, +0.034].
+Paired bootstrap against ViT ERM with the same seed: mine, seed 0: -0.005 [-0.011, +0.001]; mine, seed 1: +0.012 [+0.006, +0.018]; mine, seed 2: +0.028 [+0.022, +0.034].
 
 With ViT-B/16 every model again reaches a validation AUC of about 0.95 and stays close to chance on the trap test, a little higher than ResNet-50 (ERM 0.571 ± 0.014). My method reaches 0.583 ± 0.004: it is 0.005 below ERM for seed 0 and 0.012 and 0.028 above it for seeds 1 and 2, an average advantage of the same small size as with ResNet-50. EPVT, the baseline designed for artifact domains, trained for 7.1 hours on the T4 (my method on ViT-B/16: under an hour per seed) and reached a validation AUC of 0.946, slightly below the other ViT models; its trap-test result is reported where available.
 

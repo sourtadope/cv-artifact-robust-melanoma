@@ -13,3 +13,4 @@
 - grouped seed 2: ERM val 0.9324 test 0.5194
 - ViT seed 1: ERM val 0.9534 test 0.5748; cons val 0.9553 test 0.5867
 - ViT seed 2: ERM val 0.9527 test 0.5559
+- melanoma-vit-epvt v1 finished (39708.9 s). ViT seeds 1-2 rerun there differ from melanoma-grouped-vit-seeds by <= 0.0013 AUC (GPU nondeterminism of ViT); the values of melanoma-grouped-vit-seeds are used. ViT seed 0 paired: -0.0048 [-0.0105, +0.0011].

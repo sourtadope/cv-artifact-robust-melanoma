@@ -62,7 +62,7 @@ EPVT is built on ViT-B/16, so I repeated ERM and my method with that backbone (s
 
 : ViT-B/16 backbone and EPVT, trap split 1, bias 1.
 
-Paired bootstrap against ViT ERM with the same seed: mine, seed 1: +0.012 [+0.006, +0.018]; mine, seed 2: +0.028 [+0.022, +0.034].
+Paired bootstrap against ViT ERM with the same seed: mine, seed 0: -0.005 [-0.011, +0.001]; mine, seed 1: +0.012 [+0.006, +0.018]; mine, seed 2: +0.028 [+0.022, +0.034].
 
 VIT_TEXT
 ## 5.5 Where the errors are: per-artifact subgroups
