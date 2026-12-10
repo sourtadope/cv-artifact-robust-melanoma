@@ -19,7 +19,7 @@ Findings:
 - **Invariance is learned, but per type.** The models ignore the synthetic artifacts they were trained with (ERM shifts p(melanoma) by +0.25 to +0.34 for an added ruler or dark corner; mine by < 0.03), but a model that never saw synthetic rulers / dark corners / hair reacts to that type as strongly as ERM.
 - **The trap sets also reverse the image archive.** BCN/HAM/MSK shares and melanoma rates flip between training and test (archive alone: AUC 0.42 on the trap test), and the models follow the archive.
 - **Protocol audit.** 42–49 % of trap test images share a lesion with a training image; on lesion-grouped splits (`src/make_grouped_splits.py`) both models end at chance (0.50).
-- **EPVT** (authors' code, 13 × 5 batch, 3002 steps) trained in 7.1 h on a T4 and reached validation AUC 0.946; its trap-test evaluation is in notebook 11.
+- **EPVT** (authors' code, told each image's artifact domain; 13 × 5 batch, 3002 steps, 7.1 h on a T4) reaches **0.699** on the trap test, +0.116 [0.105, 0.127] over ViT-B/16 ERM with the same seed — the only method that clearly helps (one run; prompts vs. domain-balanced sampling not yet separated).
 
 | Stage | What | Status |
 |---|---|---|
