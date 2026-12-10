@@ -34,7 +34,10 @@ def main():
 
     sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     cls = algorithms.get_algorithm_class(sd["args"]["algorithm"])
-    alg = cls(sd["model_input_shape"], sd["model_num_classes"], sd["model_num_domains"], sd["model_hparams"])
+    # train_epvt.py records len(dataset) - len(test_envs) domains, but trains prompts for all domain folders;
+    # take the number of domains from the saved prompt tensor instead
+    n_dom = sd["model_dict"]["prompt_tokens_u"].shape[0] if "prompt_tokens_u" in sd["model_dict"] else sd["model_num_domains"]
+    alg = cls(sd["model_input_shape"], sd["model_num_classes"], n_dom, sd["model_hparams"])
     alg.load_state_dict(sd["model_dict"])
     alg = alg.cuda().eval()
 

@@ -121,3 +121,32 @@ for seed in [1, 2]:
     code('!find results -name "best.pt" -delete; rm -rf /kaggle/working/repo/external; ls -R results | head -40'),
 ]
 save(F, "notebooks/10_grouped_vit_seeds_kaggle.ipynb")
+
+
+G = [
+    md("""# EPVT evaluation on the trap test (input: output of `melanoma-vit-epvt`, which holds the trained EPVT checkpoint)
+
+The EPVT run in `melanoma-vit-epvt` trained for 3002 steps (423.6 min) but its evaluation stopped on a bookkeeping bug of the released code
+(the checkpoint records 4 domains, the prompts were trained for 5). `src/epvt_eval.py` now reads the number of domains from the saved prompts."""),
+    code(SETUP),
+    code('''!pip -q install wilds 2>/dev/null
+!python src/epvt_setup.py --epvt external/EPVT --images {DATA}/images --splits {SPLITS} --work /kaggle/working/epvt --bias 1 --split 1
+CK = sorted(glob.glob("/kaggle/input/**/epvt_full.pkl", recursive=True))
+print(CK)
+!python src/epvt_eval.py --epvt /kaggle/working/epvt --ckpt {CK[0]} --images /kaggle/working/epvt/isic_images_plain --splits {SPLITS} --bias 1 --split 1 --steps 3002 --out results/epvt'''),
+    code('''import json, pandas as pd
+from sklearn.metrics import roc_auc_score
+m = json.load(open(glob.glob("results/epvt/*/metrics.json")[0])); print(m)
+p = pd.read_csv(glob.glob("results/epvt/*/pred_test.csv")[0])
+E = sorted(glob.glob("/kaggle/input/**/erm_vit_b_16_bias1_split1_seed0/pred_test.csv", recursive=True))
+if E:
+    import numpy as np
+    a = pd.read_csv(E[0]).merge(p, on="image", suffixes=("_erm", "_epvt"))
+    rng = np.random.default_rng(0); d = []
+    for _ in range(1000):
+        s = rng.choice(len(a), len(a))
+        d.append(roc_auc_score(a.y_erm.values[s], a.p_epvt.values[s]) - roc_auc_score(a.y_erm.values[s], a.p_erm.values[s]))
+    print("EPVT_VS_VIT_ERM", round(float(np.mean(d)), 4), round(float(np.percentile(d, 2.5)), 4), round(float(np.percentile(d, 97.5)), 4))'''),
+    code('!rm -rf /kaggle/working/repo/external /kaggle/working/epvt/domainbed/data /kaggle/working/epvt/isic_images_plain'),
+]
+save(G, "notebooks/11_epvt_eval_kaggle.ipynb")
