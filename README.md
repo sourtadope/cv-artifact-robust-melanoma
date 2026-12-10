@@ -8,24 +8,27 @@ compared with ERM and EPVT (Yan et al., MICCAI 2023) under the same backbone and
 
 This is a research model, not a diagnostic tool. No clinical claims are made.
 
-## Status (9 Dec 2026)
+## Status (10 Dec 2026)
 
-**Paper draft:** [`paper/paper.pdf`](paper/paper.pdf) (built from the result files by `paper/build_paper.py`). **Project page:** `site/index.html` (results, interactive demo, paper link).
+**Paper:** [`paper/paper.pdf`](paper/paper.pdf), generated from the result files by `paper/build_paper.py`.
+**Project page:** `site/` — a static website (interactive demo, figures with table views, paper); see `site/deploy/DEPLOY.md` to put it on a server.
 
-Main findings so far:
-- The shortcut is reproduced: ERM ResNet-50 trained at trap bias 1 reaches validation AUC 0.949 but trap-test AUC 0.561.
-- Artifact-counterfactual consistency training makes the model ignore synthetic artifacts (ERM: +0.31 p(melanoma) for an added ruler, +0.34 for a dark corner; mine: < 0.01), but gains only 0.540 → 0.555 trap-test AUC over three seeds, with a seed-dependent sign (`results/final/`).
-- On a lesion-grouped split both models fall below chance (ERM 0.465, mine 0.456; one seed).
-- Protocol audit: 42–49 % of trap test images share a lesion with a training image; lesion-grouped splits are provided (`src/make_grouped_splits.py`).
+Findings:
+- **The shortcut is real.** Trained at trap bias 1, every model reaches ≈ 0.95 validation AUC and falls close to chance on the reversed trap test (ResNet-50 ERM 0.540 ± 0.018 over three seeds, ViT-B/16 ERM ≈ 0.58).
+- **My method does not fix it.** Artifact-counterfactual consistency training gives 0.555 ± 0.013 (ResNet-50, three seeds); on trap splits 2–5 it wins two and loses two; the sign of the paired difference depends on seed and split. Results are in `results/final/` and `results/overnight/`.
+- **Invariance is learned, but per type.** The models ignore the synthetic artifacts they were trained with (ERM shifts p(melanoma) by +0.25 to +0.34 for an added ruler or dark corner; mine by < 0.03), but a model that never saw synthetic rulers / dark corners / hair reacts to that type as strongly as ERM.
+- **The trap sets also reverse the image archive.** BCN/HAM/MSK shares and melanoma rates flip between training and test (archive alone: AUC 0.42 on the trap test), and the models follow the archive.
+- **Protocol audit.** 42–49 % of trap test images share a lesion with a training image; on lesion-grouped splits (`src/make_grouped_splits.py`) both models end at chance (0.50).
+- **EPVT** (authors' code, 13 × 5 batch, 3002 steps) trained in 7.1 h on a T4 and reached validation AUC 0.946; its trap-test evaluation is in notebook 11.
 
 | Stage | What | Status |
 |---|---|---|
 | 0 | Proposal | submitted |
-| 1 | Data, code, access, GPU pilot | done — label and leakage checked ([log](docs/stage1_log.md)); Derm7pt/PH2 access requests open |
-| 2 | ERM and EPVT baselines | ERM ResNet-50 done (bias 0/1, 3 seeds at bias 1); EPVT runs only with a reduced batch on a T4 — full run open; ViT-B/16 timed only |
-| 3 | Artifact synthesiser + consistency training | done — λ sweep, sensitivity test, demo predictions ([progress 9 Dec](docs/progress_2026-12-09.md)) |
-| 4 | Experiments and analysis | seeds, paired bootstrap, per-artifact subgroups, lesion-grouped split done; other splits/bias levels, held-out types, external sets open |
-| 5 | Report, code, demo | paper draft, site with demo |
+| 1 | Data, code, access, GPU pilot | done — label and leakage checked ([log](docs/stage1_log.md)); Derm7pt/PH2 need registration |
+| 2 | ERM and EPVT baselines | ERM ResNet-50 and ViT-B/16 (3 seeds), EPVT trained |
+| 3 | Artifact synthesiser + consistency training | done — λ sweep, held-out types, sensitivity test, demo predictions |
+| 4 | Experiments and analysis | seeds, 5 splits, 2 backbones, lesion-grouped split, subgroups, image source, paired bootstrap |
+| 5 | Report, code, demo | paper, static website, all notebooks and logs |
 
 ## Layout
 
@@ -40,7 +43,9 @@ src/make_gallery.py       visual check of the synthesiser on real ISIC images
 src/make_grouped_splits.py lesion-grouped trap splits (removes the lesion leakage found in Stage 1)
 scripts/fetch_external.sh clones the external repositories at pinned commits
 src/analysis.py           seed summary, paired bootstrap, subgroups, artifact sensitivity, demo predictions
-notebooks/                Kaggle notebooks 01–06 (data, pilot, first results, λ sweep, seeds + analysis, grouped splits + EPVT)
+notebooks/                Kaggle notebooks 01–11 (data, pilot, first results, λ sweep, seeds + analysis, grouped splits, ViT + EPVT,
+                          held-out types + splits, image source, grouped/ViT seeds, EPVT evaluation)
+src/epvt_eval.py          evaluates a trained EPVT checkpoint on the trap parts (same files as train_erm.py)
 paper/                    paper sources, figures, build_paper.py → paper.pdf
 site/                     project page (index.html) and build_site_data.py
 results/                  CSV/JSON results that the report uses
@@ -57,7 +62,7 @@ python src/check_splits.py --isic data/isic2019_256 --external external --out re
 python src/train_erm.py --data data/isic2019_256 --splits external/artifact-generalization-skin/trap_sets \
     --backbone resnet50 --bias 0 --split 1 --epochs 20 --eval_test --out results/erm
 ```
-On Kaggle, use the two notebooks in `notebooks/` (they clone this repository; it must be public, or add a GitHub token as a Kaggle secret and change the clone URL).
+On Kaggle, use the notebooks in `notebooks/` (they clone this repository; it must be public, or add a GitHub token as a Kaggle secret and change the clone URL).
 
 ## Rules this project follows
 
