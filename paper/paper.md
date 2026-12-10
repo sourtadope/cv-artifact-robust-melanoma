@@ -250,13 +250,15 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
-| ResNet-50 ERM | 54 | 228 | 3.3 GB |
-| ResNet-50 consistency (two views) | 145 | 85 (× 2) | 6.2 GB |
+| ResNet-50 ERM | 53 | 235 | 3.3 GB |
+| ResNet-50 consistency (two views) | 140 | 89 (× 2) | 6.2 GB |
 | ViT-B/16 ERM | 130 | 95 | 6.2 GB |
+| ViT-B/16 consistency (two views) | 257 | 48 (× 2) | 11.0 GB |
+| EPVT, released code (13 × 5 per step, 3002 steps) | 423.6 min in total | – | – |
 
-: Training cost. Consistency training is limited by artifact synthesis on 4 vCPUs, not by the GPU.
+: Training cost per epoch of about 12,400 images (Kaggle T4, 4 vCPUs). ResNet-50 consistency training is limited by artifact synthesis on the CPU; EPVT evaluates on the full validation part after every pass over its smallest domain (116 times).
 
-**EPVT on a T4.** With the published batch (26 images × 5 artifact domains) the released EPVT code runs out of the 16 GB of a T4. With 13 images per domain and the path fixes described in Section 4 it runs end to end: a 51-step pilot on bias 0 / split 1 finished with exit code 0 in 7.9 min, including the ViT-B/16 weight download and the evaluation. Scores after 51 steps are not meaningful, so I do not report them; a full EPVT training run is the first item of future work.
+**EPVT on a T4.** With the published batch (26 images × 5 artifact domains) the released code runs out of the 16 GB of a T4. With 13 images per domain and 3,002 steps (the same number of training images as the published configuration) the run took 423.6 minutes. The code evaluates the validation part after every pass over its smallest domain (the ruler domain, 350 images at bias 1), 116 times in total, and its validation AUC rose to 0.946 at the last evaluation. Its trap-test evaluation first failed on a bookkeeping bug of the released code (the checkpoint records four domains while prompts are trained for five); `src/epvt_eval.py` reads the number of domains from the saved prompts instead.
 
 
 # 6 Discussion

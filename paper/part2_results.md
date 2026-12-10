@@ -163,10 +163,12 @@ SOURCE_TEXT
 
 | Run (Kaggle T4) | seconds / epoch | images / s | GPU memory |
 |---|---|---|---|
-| ResNet-50 ERM | 54 | 228 | 3.3 GB |
-| ResNet-50 consistency (two views) | 145 | 85 (× 2) | 6.2 GB |
+| ResNet-50 ERM | 53 | 235 | 3.3 GB |
+| ResNet-50 consistency (two views) | 140 | 89 (× 2) | 6.2 GB |
 | ViT-B/16 ERM | 130 | 95 | 6.2 GB |
+| ViT-B/16 consistency (two views) | 257 | 48 (× 2) | 11.0 GB |
+| EPVT, released code (13 × 5 per step, 3002 steps) | 423.6 min in total | – | – |
 
-: Training cost. Consistency training is limited by artifact synthesis on 4 vCPUs, not by the GPU.
+: Training cost per epoch of about 12,400 images (Kaggle T4, 4 vCPUs). ResNet-50 consistency training is limited by artifact synthesis on the CPU; EPVT evaluates on the full validation part after every pass over its smallest domain (116 times).
 
 EPVT_TEXT
