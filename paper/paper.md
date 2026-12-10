@@ -273,7 +273,7 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 
 **The lesion leakage makes the published test easier.** About 42–49 % of the trap test images share a lesion with a training image. On the lesion-grouped split, where the overlap is removed, both models end at chance over three seeds (0.499 and 0.503), about 0.04–0.05 below the published split, so the overlap makes the published trap test look easier than it is. The comparison between the methods does not change.
 
-**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch for ResNet-50 (145 s vs 54 s) and about twice as slow for ViT-B/16. EPVT with its released code needed 7.1 hours for 3,002 steps on the same GPU, several times the cost of a ViT-B/16 run of my method. Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
+**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.6× slower than ERM per epoch for ResNet-50 (140 s vs 53 s) and twice as slow for ViT-B/16 (257 s vs 130 s). EPVT with its released code needed 7.1 hours for 3,002 steps on the same GPU, several times the cost of a ViT-B/16 run of my method. Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
 
 # 7 Limitations
 

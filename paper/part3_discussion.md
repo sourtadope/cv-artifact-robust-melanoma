@@ -10,7 +10,7 @@
 
 **The lesion leakage makes the published test easier.** About 42–49 % of the trap test images share a lesion with a training image. GROUPED_DISCUSSION
 
-**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.7× slower than ERM per epoch for ResNet-50 (145 s vs 54 s) and about twice as slow for ViT-B/16. AUTO_EPVT_TIME Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
+**Cost.** Consistency training needs two forward passes per image and synthesises artifacts on the CPU; on a Kaggle T4 with 4 vCPUs it is 2.6× slower than ERM per epoch for ResNet-50 (140 s vs 53 s) and twice as slow for ViT-B/16 (257 s vs 130 s). AUTO_EPVT_TIME Because none of the methods improves robustness reliably, the extra cost buys nothing in this setting.
 
 # 7 Limitations
 
