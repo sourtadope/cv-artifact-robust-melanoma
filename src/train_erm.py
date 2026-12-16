@@ -63,6 +63,35 @@ def js_div(l1, l2):
     return 0.5 * (kl(m, p, reduction="batchmean") + kl(m, q, reduction="batchmean"))
 
 
+DOMAINS = ["dark_corner", "hair", "gel_bubble", "ruler", "clean"]  # EPVT's artifact domains (see epvt_setup.py)
+
+
+def artifact_domains(splits_dir, images):
+    """EPVT's grouping rule: the artifact with the highest inferred probability, or 'clean' if that is <= 0.65."""
+    inf = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(splits_dir)), "isic_inferred_wocarcinoma.csv"),
+                      index_col=0).drop_duplicates("image").set_index("image")
+    probs = inf.loc[list(images), DOMAINS[:4]]
+    return probs.idxmax(axis=1).where(probs.max(axis=1) > 0.65, "clean").values
+
+
+class DomainBalancedBatches(torch.utils.data.Sampler):
+    """Every batch holds the same number of images from each artifact domain, drawn with replacement,
+    as EPVT's per-domain loaders do (13 x 5 per step). Same number of images per epoch as plain shuffling."""
+
+    def __init__(self, domains, per_domain, seed):
+        self.groups = [np.flatnonzero(domains == d) for d in DOMAINS if (domains == d).any()]
+        self.k, self.rng = per_domain, np.random.default_rng(seed)
+        self.n_batches = len(domains) // (per_domain * len(self.groups))
+
+    def __len__(self):
+        return self.n_batches
+
+    def __iter__(self):
+        for _ in range(self.n_batches):
+            b = np.concatenate([self.rng.choice(g, self.k, replace=True) for g in self.groups])
+            yield self.rng.permutation(b).tolist()
+
+
 def scores(y, p):
     auc = roc_auc_score(y, p) if len(set(y)) == 2 else float("nan")
     return dict(auc=auc, bacc=balanced_accuracy_score(y, p > 0.5), n=len(y), pos=int(y.sum()))
@@ -92,6 +121,8 @@ def main():
     ap.add_argument("--method", default="erm", choices=["erm", "consistency"],
                     help="consistency: L = CE(x) + CE(x') + lam * JS(p(x) || p(x')), x' = x with synthetic artifacts")
     ap.add_argument("--lam", type=float, default=1.0, help="weight of the JS consistency term (0 = augmentation only)")
+    ap.add_argument("--balance", action="store_true",
+                    help="EPVT's domain-balanced sampling (batch // 5 images per artifact domain) without its prompts")
     ap.add_argument("--types", default=",".join(TYPES),
                     help="artifact types to synthesise (comma list); 'occlusion' = generic ablation")
     a = ap.parse_args()
@@ -109,6 +140,8 @@ def main():
     else:
         held = [t for t in TYPES if t not in types]
         mname = f"cons_lam{a.lam:g}" + (f"_without_{'+'.join(held)}" if held else "")
+    if a.balance:
+        mname += "_balanced"
     tag = f"{mname}_{a.backbone}_bias{a.bias:g}_split{a.split}_seed{a.seed}"
     out = os.path.join(a.out, tag)
     os.makedirs(out, exist_ok=True)
@@ -120,8 +153,14 @@ def main():
         tr = PairDataset(trap_csv(a.splits, "train", a.bias, a.split), img_dir, TRAIN_TF, types, seed=a.seed)
     va = ISICDataset(trap_csv(a.splits, "val", a.bias, a.split), img_dir, EVAL_TF)
     g = torch.Generator().manual_seed(a.seed)
-    tl = DataLoader(tr, a.batch, shuffle=True, num_workers=a.workers, pin_memory=True, drop_last=True,
-                    generator=g, persistent_workers=a.workers > 0 and a.method == "erm")
+    if a.balance:
+        doms = artifact_domains(a.splits, tr.df["image"])
+        print("training images per artifact domain:", dict(zip(*np.unique(doms, return_counts=True))))
+        tl = DataLoader(tr, batch_sampler=DomainBalancedBatches(doms, a.batch // len(DOMAINS), a.seed),
+                        num_workers=a.workers, pin_memory=True, persistent_workers=a.workers > 0 and a.method == "erm")
+    else:
+        tl = DataLoader(tr, a.batch, shuffle=True, num_workers=a.workers, pin_memory=True, drop_last=True,
+                        generator=g, persistent_workers=a.workers > 0 and a.method == "erm")
     vl = DataLoader(va, 2 * a.batch, num_workers=a.workers, pin_memory=True)
 
     model, head = build_model(a.backbone, not a.no_pretrained)
