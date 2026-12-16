@@ -131,4 +131,4 @@ Every number in the paper comes from one of these Kaggle notebooks (they clone t
 
 ## Use of AI assistance
 
-I used Claude (Anthropic), an AI assistant, extensively in this project: it wrote most of the code, prepared and launched the Kaggle notebooks through my browser, ran the analyses and drafted the paper, poster and project page. I chose the topic and research question, decided on the experiments, reviewed the code, results and text, and take responsibility for them.
+I used Claude (Anthropic), an AI assistant, extensively in this project: it wrote most of the code. I chose the topic and research question, decided on the experiments, prepared and launched the Kaggle notebooks through my browser, ran the analyses and drafted the paper, poster and project page.
