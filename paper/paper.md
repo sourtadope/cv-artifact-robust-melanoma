@@ -4,6 +4,8 @@ subtitle: "Artifact-counterfactual consistency training under artifact shift"
 author:
  - "Said Tursunkulov · student ID 230166 · group CS1-23"
  - "Computer Vision research project, Central Asian University · lecturer: Ibragim Atadjanov"
+ - "Code: https://github.com/sourtadope/cv-artifact-robust-melanoma"
+ - "Project page and demo: http://169.58.187.37:8080/melanoma/"
 date: "December 2026 — Category A (reliability and transfer), secondary G (efficiency)"
 ---
 
@@ -55,7 +57,7 @@ $\lambda = 1$ was fixed in advance; $\lambda = 0$ keeps the synthetic artifacts 
 
 # 4 Experimental setup
 
-**Data.** ISIC 2019 training set (25,331 images from BCN20000 [10], HAM10000 [9] and MSK [8]), downloaded from the official archive and resized to a shorter side of 256 px. The trap sets of [2] use the 20,599 images without carcinoma classes, with six bias levels (0, 0.3, 0.5, 0.7, 0.9, 1) and ten random splits each (≈ 12.4k train / 2.1k validation / 6.2k test). Artifact presence is the inferred label of [2], binarised at 0.6.
+**Data.** ISIC 2019 training set (25,331 images from BCN20000 [10], HAM10000 [9] and MSK [8]), downloaded from the official archive and resized to a shorter side of 256 px. The trap sets of [2] use the 20,599 images without carcinoma classes, with six bias levels (0, 0.3, 0.5, 0.7, 0.9, 1) and ten random splits each (≈ 12.4k train / 2.1k validation / 6.2k test). Trap split 1 at bias 1, used for the main comparison, has 12,359 training images (2,250 melanomas), 2,059 validation images (368) and 6,181 test images (1,123). Artifact presence is the inferred label of [2], binarised at 0.6.
 
 **Audit of the protocol (before any training).**
 (1) *Label.* `label = 1` corresponds exactly to MEL in the official ground truth (3,741 of 3,741 positives; no MEL labelled 0).
@@ -68,6 +70,10 @@ $\lambda = 1$ was fixed in advance; $\lambda = 0$ keeps the synthetic artifacts 
 **Models and training.** ResNet-50 with torchvision ImageNet weights, a two-class head, AdamW (backbone lr $10^{-4}$, head $10^{-3}$, weight decay $10^{-4}$), one-cycle cosine schedule, batch 64, mixed precision, 8 epochs; evaluation resizes to 224 × 224. ViT-B/16 (the backbone of EPVT) uses the same recipe with backbone lr $2 \cdot 10^{-5}$. The checkpoint with the best validation ROC-AUC is kept. ERM and my method share everything except the objective. The main comparison uses trap split 1 at bias 1 with seeds 0–2; trap splits 2–5 (seed 0), the lesion-grouped split and the ViT backbone test whether the outcome depends on the split, the leakage or the architecture.
 
 **Baseline EPVT.** The released code [3] is run unchanged except for the authors' hard-coded paths. I re-implemented its artifact-domain grouping so that every bias level can be used; on bias 0 / split 1 it reproduces the authors' domain file for 12,343 of 12,343 images. The published batch of 26 images per domain (130 per step) does not fit the 16 GB of a T4, so I use 13 per domain and twice the published number of steps (3,002 instead of 1,501), which shows the model the same number of images. The released test script only covers external datasets and applies the *training* augmentation at test time; I evaluate the saved EPVT model on the trap validation and test parts with EPVT's own model class and its deterministic resize to 224 × 224, which is also the transform used for all other models (`src/epvt_eval.py`).
+
+**Fairness of the comparison.** ERM, my method and the controls below share the data, the backbone and its ImageNet weights, the augmentation, the optimiser and the eight epochs, and they are selected on the same validation part. Three differences remain and could affect the result. (i) My method passes two views of every image through the network, so per epoch it does twice the forward passes of ERM and 2.6 times the wall-clock time (see the cost table in the results). (ii) EPVT is given extra input that the others do not have: the artifact domain of every training image. (iii) EPVT follows its own recipe: its learning rates, prompts and 3,002 steps of 65 images, i.e. about 195k training images seen, against about 99k (8 epochs × 12,359) for ERM; on one T4 it trained for 7.1 hours against roughly 20 minutes for ViT-B/16 ERM.
+
+**Controls that isolate the change.** (a) λ = 0: the same synthetic artifacts as plain augmentation, without the consistency term. (b) Grey occlusion: the consistency objective with grey rectangles instead of artifacts, so the artifacts themselves are removed from the method. (c) To separate EPVT's two ingredients, ERM with EPVT's *sampling* but without its prompts: every batch holds 13 images from each of EPVT's five artifact domains, drawn with replacement (`--balance`, batch 65), exactly as EPVT's per-domain loaders do. Each control is run with seeds 0–2 (ResNet-50) and compared with ERM of the same seed by paired bootstrap; (c) also with ViT-B/16, seed 0.
 
 **Held-out artifact types.** Three further models are trained with my method while one of the three bias-carrying types (ruler, dark corner, hair) is removed from synthesis. The sensitivity test below then shows whether invariance reaches the type the model never saw synthesised.
 
@@ -288,6 +294,12 @@ The archive cue is reversed in the same way as the artifacts. In training, BCN a
 # 8 Conclusion
 
 I built a procedural synthesiser for six dermoscopic artifact types and trained melanoma classifiers to be invariant to synthetic artifact counterfactuals. The method does what it is trained to do and no more: the models stop reacting to the synthetic artifacts they were trained with, they keep reacting to a type left out of training as strongly as standard training does, and on the artifact trap sets of Bissoto et al. the gain is small and its sign depends on the seed and the split, for ResNet-50 and for ViT-B/16. Two findings explain why. Invariance learned this way is specific to each drawn artifact, and the trap sets reverse not only the artifacts but also the archive an image comes from, a cue the models use and that no synthesiser can remove. EPVT, which is told the artifact domain of every training image, reaches 0.70 where ERM and my method stay below 0.59 with the same backbone: on this benchmark, knowing the bias attribute helps where synthetic invariance does not. Along the way I found that 42–49 % of the trap test images share a lesion with training images and released lesion-grouped splits. My reading is that synthetic interventions on added artifacts are not enough against shortcuts learned from real data; separating EPVT's prompts from its domain-balanced sampling, removing real artifacts, controlling for the image source and selecting models on a debiased validation set are the next experiments.
+
+# Author contribution and use of AI assistance
+
+**Contribution.** This is a one-person project. I, Said Tursunkulov (ID 230166, group CS1-23), am its only member and am responsible for all of it: the choice of the problem and the research question, the experiment plan and the decisions taken along the way (for example to add lesion-grouped splits after the leakage check), running the experiments on my Kaggle account, checking the results, and the interpretation in this paper.
+
+**AI assistance.** I used Claude (Anthropic), an AI assistant, extensively in this project. It wrote most of the code in the repository, prepared and launched the Kaggle notebooks through my browser, ran the analyses, and drafted the text of this paper, the poster and the project page. I reviewed the code, the results and the text, and I take responsibility for them. No other external help was used. Reused data, code and models are credited in the references and below.
 
 
 # References
