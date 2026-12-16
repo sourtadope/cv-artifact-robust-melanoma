@@ -175,6 +175,26 @@ if ONR is not None and (ONR.backbone == "vit_b_16").any():
                 f"{'EPVT' if r.method == 'epvt' else 'mine'}, seed {int(r.seed)}: {r['diff']:+.3f} [{r.ci_lo:+.3f}, {r.ci_hi:+.3f}]" for _, r in pv.iterrows()) + ".\n")
     out.append("VIT_TEXT")
 
+AB = f"{R}/ablations"
+if os.path.exists(f"{AB}/runs.csv"):
+    AR_ = pd.read_csv(f"{AB}/runs.csv")
+    AP_ = pd.read_csv(f"{AB}/paired.csv") if os.path.exists(f"{AB}/paired.csv") else None
+    w(sec("Controls: what part of each method matters"))
+    w("Each control is compared with ERM trained with the same seed (ERM was re-run in the same notebook and reproduced the earlier runs). "
+      "Trap split 1, bias 1; paired bootstrap over the 6,181 test images.\n")
+    w("| Model | Backbone | Seeds | Validation AUC | Trap-test AUC | Paired difference to ERM per seed [95 % CI] |")
+    w("|---|---|---|---|---|---|")
+    NAMES = {"erm": "ERM (re-run)", "cons_lam0": "Synthetic artifacts, no consistency term (λ = 0)", "occl_lam1": "Consistency with grey boxes instead of artifacts",
+             "erm_balanced": "ERM with EPVT's domain-balanced sampling (no prompts)"}
+    for (m_, b_), g_ in AR_.groupby(["method", "backbone"], sort=False):
+        pr = ""
+        if AP_ is not None:
+            q_ = AP_[(AP_.method == m_) & (AP_.backbone == b_)].sort_values("seed")
+            pr = "; ".join(f"{r.d:+.3f} [{r.lo:+.3f}, {r.hi:+.3f}]" for r in q_.itertuples())
+        w(f"| {NAMES.get(m_, m_)} | {'ResNet-50' if b_ == 'resnet50' else 'ViT-B/16'} | {len(g_)} | {ms(g_.best_val_auc)} | {ms(g_.test_auc)} | {pr or '–'} |")
+    w("\n: Controls that remove or replace one part of my method, and EPVT's sampling without its prompts.\n")
+    out.append("CONTROLS_TEXT")
+
 if have_final and os.path.exists(f"{fin}/subgroups.csv"):
     G = pd.read_csv(f"{fin}/subgroups.csv")
     G = G[(G.split_set == "original") & (G.bias == 1) & (G.method.isin(["erm", "cons_lam1"]))]
@@ -340,7 +360,7 @@ extra = {**extra, **extra_auto}
 parts = ["front.md", "part1_intro_method.md", "part2_results.md", "part3_discussion.md", "references.md"]
 md = "\n\n".join(open(p).read() for p in parts if os.path.exists(p))
 for k in ["ABSTRACT_TEXT", "SUBGROUP_TEXT", "SENS_TEXT", "GROUPED_TEXT", "EPVT_TEXT", "DISCUSSION_SEEDS", "DISCUSSION_SENS", "GROUPED_DISCUSSION",
-          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "AUTO_SPLITS", "AUTO_VIT", "AUTO_EPVT_TIME", "AUTO_ABS_EPVT"]:
+          "SPLITS_TEXT", "VIT_TEXT", "HELDOUT_TEXT", "SOURCE_TEXT", "CONTROLS_TEXT", "AUTO_SPLITS", "AUTO_VIT", "AUTO_EPVT_TIME", "AUTO_ABS_EPVT"]:
     md = md.replace(k, extra.get(k, ""))
 md = md.replace(" .", ".").replace("  ", " ")
 open("paper.md", "w").write(md)

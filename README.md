@@ -108,7 +108,6 @@ Every number in the paper comes from one of these Kaggle notebooks (they clone t
 | 06 / 10 | melanoma-grouped-epvt, melanoma-grouped-vit-seeds | lesion-grouped splits; ViT seeds 1–2 |
 | 07 / 11 | melanoma-vit-epvt, melanoma-epvt-eval | ViT-B/16 ERM and method, EPVT training and trap-test evaluation |
 | 08 / 09 | melanoma-heldout-splits, melanoma-source-cpu | held-out artifact types, trap splits 2–5, image-source analysis |
-| 12 / 13 | melanoma-occlusion-balanced, melanoma-lam0-balanced | controls: grey occlusion, λ = 0 (3 seeds), EPVT-style balanced sampling |
 
 `paper/build_paper.py` builds `paper/paper.pdf` from the result files in `results/`; `site/build_data.py` builds the data of the project page.
 

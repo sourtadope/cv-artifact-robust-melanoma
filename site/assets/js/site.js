@@ -19,6 +19,8 @@ const METHOD = {
   cons_lam1_without_ruler: { name: "Mine, rulers never synthesised", short: "mine w/o rulers", color: "--mine" },
   cons_lam1_without_dark_corner: { name: "Mine, dark corners never synthesised", short: "mine w/o dark corners", color: "--mine" },
   cons_lam1_without_hair: { name: "Mine, hair never synthesised", short: "mine w/o hair", color: "--mine" },
+  occl_lam1: { name: "Control: grey boxes instead of artifacts", short: "grey boxes", color: "--muted" },
+  erm_balanced: { name: "ERM with EPVT's balanced sampling", short: "balanced ERM", color: "--muted" },
 };
 const M = m => METHOD[m] || { name: m, short: m, color: "--muted" };
 
@@ -195,8 +197,8 @@ function dotplot(container, groups, opt) {
 const RUNS = (D.runs || []).filter(r => r.bias === 1);
 const SETTING = [
   { key: r => r.split_set === "published" && r.backbone === "resnet50" && r.split === 1 && !r.method.includes("without"), title: "ResNet-50, published trap split 1", by: "seed",
-    order: ["erm", "cons_lam1", "cons_lam0", "cons_lam5", "cons_lam10"] },
-  { key: r => r.split_set === "published" && r.backbone === "vit_b_16" && r.split === 1, title: "ViT-B/16, published trap split 1", by: "seed", order: ["erm", "cons_lam1", "epvt"] },
+    order: ["erm", "cons_lam1", "cons_lam0", "cons_lam5", "cons_lam10", "occl_lam1", "erm_balanced"] },
+  { key: r => r.split_set === "published" && r.backbone === "vit_b_16" && r.split === 1, title: "ViT-B/16, published trap split 1", by: "seed", order: ["erm", "cons_lam1", "erm_balanced", "epvt"] },
   { key: r => r.split_set === "published" && r.backbone === "resnet50" && r.split === 1 && r.method.includes("without"), title: "ResNet-50, one artifact type never synthesised", by: "seed",
     order: ["cons_lam1_without_ruler", "cons_lam1_without_dark_corner", "cons_lam1_without_hair"] },
   { key: r => r.split_set === "published" && r.backbone === "resnet50" && r.split > 1, title: "ResNet-50, published trap splits 2–5 (seed 0)", by: "split", order: ["erm", "cons_lam1"] },
@@ -211,7 +213,7 @@ function groupsFor(metric, settings = SETTING) {
     for (const m of st.order) {
       const pts = rs.filter(r => r.method === m);
       if (!pts.length) continue;
-      rows.push({ method: m, label: M(m).name, short: M(m).short, faint: m.includes("without") || /lam(0|5|10)$/.test(m),
+      rows.push({ method: m, label: M(m).name, short: M(m).short, faint: m.includes("without") || /lam(0|5|10)$/.test(m) || m === "occl_lam1" || m === "erm_balanced",
         points: pts.map(r => ({ x: r[metric], tip: `<b>${M(m).name}</b><br>${st.title}${st.by === "split" ? `, split ${r.split}` : ""}, seed ${r.seed}<br>validation AUC ${f3(r.val)}<br>trap-test AUC ${f3(r.test)}` })) });
     }
     out.push({ title: st.title, rows });

@@ -35,6 +35,14 @@ if os.path.exists(O):
         key = lambda x: (x["split_set"], x["backbone"], x["split"], x["bias"], x["method"], x["seed"])
         if key(row) not in {key(x) for x in runs}:
             runs.append(row)
+A = f"{R}/ablations/runs.csv"
+if os.path.exists(A):
+    for r in pd.read_csv(A).itertuples():
+        row = dict(split_set="published", backbone=r.backbone, split=1, bias=1.0, method=r.method, seed=int(r.seed),
+                   val=round(r.best_val_auc, 4), test=round(r.test_auc, 4))
+        key = lambda x: (x["split_set"], x["backbone"], x["split"], x["bias"], x["method"], x["seed"])
+        if key(row) not in {key(x) for x in runs}:
+            runs.append(row)
 D["runs"] = runs
 
 # ---------------------------------------------------------------- paired bootstrap (mine - ERM, same seed and test images)
